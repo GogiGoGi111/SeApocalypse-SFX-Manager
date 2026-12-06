@@ -1,0 +1,25 @@
+018|일반 제압 타격음|Fishing|Resistance_Hit|0.8|0|A single compact physical impact with a solid low-mid thud and a crisp attack. Immediate onset, short decay, dry studio recording. No music or explosion.|일반 저항 성공, 연속 저항 개별 및 최종 제압
+029|약점 타격 기본음|Critical|Critical_Hit|1|0|A single hard physical impact with a sharp cracking attack and a dense solid body. Immediate onset, fast decay, dry isolated recording. No gunshot or explosion.|초록·노랑·빨강 약점 및 최종 제압
+032|치명타 저음|Critical|Critical_Bass|0.8|0|A single tight low-frequency percussion thump with a fast attack and short controlled decay. Isolated bass impact, no long rumble or music.|노랑·빨강 치명타, 연속 및 최종 제압
+033|금속 파열음|Critical|Metal_Fracture|0.8|0|A small brittle metal plate cracking sharply under pressure, followed by a tiny metallic rattle. Single isolated fracture, fast decay, no gunfire.|치명타 파열 레이어
+021|탄피 이탈음|Fishing|Casing_Eject|0.7|0|A small hollow brass casing flicked against a metal edge, producing one crisp metallic click and a tiny bright ring. Close-miked foley, no gunshot.|실제 HP 탄피 이탈 이벤트
+019|공통 실패음|Fishing|Failure|0.6|0|A single soft hollow wooden knock with a muted low-mid tone and very short decay. Dry tactile negative feedback, no harsh buzzer or music.|오답, 시간 초과, 실패 후보
+026|약점 노출음|Critical|Weakpoint_Reveal|0.6|0|A tiny metal chime struck once, with a bright clear attack and very short damped resonance. Isolated single sound, no melody.|모든 약점 노출
+027|슬로우 모션 진입|Critical|Slowmotion_Enter|1|0|A short descending air suction whoosh, smooth and compact, fading quickly into silence. No music or background ambience.|슬로우 모션 진입
+006|입질|Fishing|Fish_Bite|0.8|0|A thin fishing line suddenly pulled tight, producing one crisp elastic twang. Immediate onset, close-up isolated foley, no breaking sound.|입질, 물고기 걸림 후보
+001|낚싯대 휘두르기|Rod|Rod_Swing|0.8|0|A thin weathered wooden rod swung quickly through the air, one short natural swish. Close-miked isolated foley.|던지기, 당기기
+003|찌 착수|Fishing|Bobber_Splash|0.8|0|A small lightweight fishing float dropping into calm seawater, one delicate plop and a few tiny droplets. Isolated water sound.|찌 착수 및 회수 후보
+016|낚싯줄 긴장|Fishing|Line_Tension|2|0|Thin fishing line vibrating under sustained tension, subtle strained string friction, remaining intact. Isolated close-up recording, no snapping.|저항 및 장력
+011|저항 전조 물거품|Fish|Resistance_Bubbles|1|0|A small burst of bubbles rising rapidly through seawater and popping at the surface. Close-up isolated water sound.|연속 저항 전조는 0.6초로 편집
+012|수면 이동 물살|Fish|Fish_Water_Rush|3|0|A fish swimming quickly just below the ocean surface, steady rushing water and fine surface ripples. Isolated aquatic sound, no wind.|방향별 저항 및 도주
+013|몸부림 물장구|Fish|Fish_Thrash|3|0|A medium-sized fish thrashing at the water surface, irregular wet slaps, splashes and scattered droplets. Natural organic movement, isolated.|저항, 도약, 크기별 변형
+015|물고기 착수|Fish|Fish_Landing|2|0|A heavy wet fish falling into seawater, one solid water impact followed by scattered droplets and brief bubbling. Natural isolated splash.|착수, 보관 후보
+046|나무 균열|Rod|Rod_Crack|2|0|A thin weathered wooden stick bending under pressure, fine wood fibers cracking and splitting without breaking completely. Close-miked isolated foley.|내구도 감소 및 균열
+047|낚싯대 파손|Rod|Rod_Break|1.5|0|A thin weathered wooden stick snapping in two, one sharp splintering crack followed by tiny falling wood fragments. Immediate isolated sound.|최종 파손
+053|물고기 들어 올리기|Fish|Fish_Lift|2|0|A wet fish lifted out of seawater, brief water displacement followed by dripping droplets. Close-up isolated foley.|획득 및 물방울
+054|획득 성공음|Fishing|Catch_Success|1.5|0|A short acoustic confirmation cue, a clean wooden percussion tap followed by a warm damped brass chime. Compact and restrained, no fanfare.|획득, 보관 완료 후보
+060|바다 환경음|Ambience|Ocean_Ambience|20|1|Continuous gentle open ocean surface ambience, small calm waves and soft water movement, consistent low intensity, natural stereo field. No birds, boats, voices or music. Seamless loop.|전체 바다 환경
+062|건물 벽 파도|Ambience|Wall_Waves|15|1|Gentle seawater lapping repeatedly against a weathered concrete wall, small irregular splashes and soft bubbling. Localized water sound, no wind or music. Seamless loop.|건물 주변 위치 기반 루프
+067|뗏목 삐걱거림|Raft|Raft_Creak|2|0|Wet weathered wooden logs shifting slightly under weight, subtle low timber creaks and damp wood friction. Close-up isolated foley.|뗏목 하중 및 조종 시작
+069|뗏목 이동 물살|Raft|Raft_Water|15|1|A small wooden raft gliding steadily through calm seawater, continuous soft rushing water and gentle bow ripples. No engine, wind or music. Seamless loop.|이동 속도 연동
+077|UI 클릭|UI|UI_Click|0.5|0|A single small tactile mechanical button click, crisp attack and very short decay. Dry isolated recording, no electronic beep.|2D UI 클릭 및 선택

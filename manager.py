@@ -1,0 +1,274 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import urllib.error
+import os, json, pathlib, urllib.request, threading, queue, shutil, datetime, csv
+# Windows Credential Manager, current user, local-machine persistence.
+import ctypes
+from ctypes import wintypes
+CREDENTIAL_TARGET = 'SeApocalypse/SFXManager/ElevenLabs'
+class Credential(ctypes.Structure):
+    _fields_ = [('Flags', wintypes.DWORD), ('Type', wintypes.DWORD),
+                ('TargetName', wintypes.LPWSTR), ('Comment', wintypes.LPWSTR),
+                ('LastWritten', wintypes.FILETIME), ('CredentialBlobSize', wintypes.DWORD),
+                ('CredentialBlob', ctypes.POINTER(ctypes.c_ubyte)), ('Persist', wintypes.DWORD),
+                ('AttributeCount', wintypes.DWORD), ('Attributes', ctypes.c_void_p),
+                ('TargetAlias', wintypes.LPWSTR), ('UserName', wintypes.LPWSTR)]
+def credential_api():
+    if os.name != 'nt': raise OSError('Windows에서만 지원됩니다.')
+    a=ctypes.WinDLL('Advapi32', use_last_error=True)
+    a.CredReadW.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,ctypes.POINTER(ctypes.POINTER(Credential))]
+    a.CredReadW.restype=wintypes.BOOL
+    a.CredWriteW.argtypes=[ctypes.POINTER(Credential),wintypes.DWORD]; a.CredWriteW.restype=wintypes.BOOL
+    a.CredDeleteW.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD]; a.CredDeleteW.restype=wintypes.BOOL
+    a.CredFree.argtypes=[ctypes.c_void_p]; a.CredFree.restype=None
+    return a
+def read_key():
+    a=credential_api(); ptr=ctypes.POINTER(Credential)()
+    if not a.CredReadW(CREDENTIAL_TARGET,1,0,ctypes.byref(ptr)):
+        if ctypes.get_last_error()==1168: return ''
+        raise ctypes.WinError(ctypes.get_last_error())
+    try: return ctypes.string_at(ptr.contents.CredentialBlob,ptr.contents.CredentialBlobSize).decode('utf-8')
+    finally: a.CredFree(ptr)
+def write_key(value):
+    a=credential_api(); raw=value.encode('utf-8'); buf=(ctypes.c_ubyte*len(raw)).from_buffer_copy(raw)
+    c=Credential(); c.Type=1; c.TargetName=CREDENTIAL_TARGET; c.CredentialBlobSize=len(raw); c.CredentialBlob=buf; c.Persist=2; c.UserName='ElevenLabs'
+    if not a.CredWriteW(ctypes.byref(c),0): raise ctypes.WinError(ctypes.get_last_error())
+def delete_key():
+    a=credential_api()
+    if not a.CredDeleteW(CREDENTIAL_TARGET,1,0) and ctypes.get_last_error()!=1168: raise ctypes.WinError(ctypes.get_last_error())
+
+BASE=pathlib.Path(__file__).resolve().parent
+DATA=BASE/'SFX_Source'; DATA.mkdir(exist_ok=True)
+STATE=DATA/'state.json'
+items={}
+for line in (BASE/'catalog.txt').read_text(encoding='utf-8').splitlines():
+    i,t,f,n,d,l,p,r=line.split('|'); items[i]=dict(id=i,title=t,folder=f,name=n,duration=float(d),loop=l=='1',prompt=p,reuse=r,influence=.3)
+state=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else {'edits':{},'records':[]}
+for i,e in state['edits'].items():
+    if i in items: items[i].update(e)
+# Catalog changes are separate from audio records; never rename existing files.
+items['018'].update(title='일반 제압 릴 조작음',reuse='일반 저항 정답 입력 시 릴 조작음')
+items['086']=dict(id='086',title='물고기 저항 장력음',folder='Fishing',name='Fish_Line_Strain',duration=.8,loop=False,influence=.4,prompt='A fishing line being stretched increasingly tight by a fish pulling away underwater. A short rising sound of natural nylon line strain and subtle fishing rod flex. The line remains intact under tension. Realistic close-up foley, no reel winding, metallic clicks or electronic sounds.',reuse='물고기 저항 및 방향 이동 시작')
+items['087']=dict(id='087',title='물고기 이동 제압음',folder='Fishing',name='Fish_Stop_Impact',duration=.5,loop=False,influence=.5,prompt='A single forceful, muffled underwater impact as a moving fish is suddenly restrained. A sharp wet thud with a strong low-mid body, a crisp initial transient and an extremely short decay. Powerful, compact and tactile. No dripping, prolonged splashing, metallic sounds or explosions.',reuse='일반 저항 정답 입력으로 이동 정지 시 018과 동시 재생')
+for i,a in state.get('custom_items',{}).items(): items[i]=a.copy()
+for i,e in state['edits'].items():
+    if i in items: items[i].update(e)
+for i in state.get('hidden_items',[]): items.pop(i,None)
+if not state.get('reel_migration_v1'):
+    for r in state['records']:
+        if r['id']=='018' and pathlib.Path(r['file']).name=='SFX_018_Resistance_Hit_08.mp3' and (BASE/r['file']).is_file():
+            for old in state['records']:
+                if old['id']=='018' and old['status']=='승인': old['status']='보류'
+            r['status']='승인'
+            break
+    state['reel_migration_v1']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+def save():
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+def records(i): return [r for r in state['records'] if r['id']==i]
+def filename(a,v): return f"SFX_{a['id']}_{a['name']}{'_Loop' if a['loop'] else ''}_{v:02d}.mp3"
+def request(a,key):
+    body=dict(text=a['prompt'],duration_seconds=a['duration'],prompt_influence=a['influence'],loop=a['loop'],model_id='eleven_text_to_sound_v2' if a['loop'] else 'eleven_text_to_sound_v3')
+    req=urllib.request.Request('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128',data=json.dumps(body).encode(),headers={'xi-api-key':key,'Content-Type':'application/json'},method='POST')
+    with urllib.request.urlopen(req,timeout=180) as res:
+        audio=res.read(); cost=res.headers.get('character-cost','미확인')
+        if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
+        return audio,cost,body
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager'); root.geometry('1080x760'); root.minsize(900,650)
+style=ttk.Style(); style.theme_use('clam')
+key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
+head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
+try:
+    stored=read_key()
+    if stored: key.set(stored)
+except Exception:
+    status.set('저장된 API 키를 불러오지 못했습니다. 직접 입력하세요.')
+def store_clicked():
+    value=key.get().strip()
+    if not value.startswith('sk_'): messagebox.showwarning('API 키','sk_로 시작하는 실제 API 키를 입력하세요.'); return
+    try: write_key(value); status.set('API 키 저장 완료 — 다음 실행 시 자동 입력')
+    except Exception: messagebox.showerror('저장 실패','Windows 자격 증명 관리자에 저장하지 못했습니다.')
+def delete_clicked():
+    if not messagebox.askyesno('API 키 삭제','저장된 API 키를 삭제할까요?'): return
+    try: delete_key(); key.set(''); status.set('저장된 API 키 삭제 완료')
+    except Exception: messagebox.showerror('삭제 실패','Windows 자격 증명 관리자에서 삭제하지 못했습니다.')
+bar=ttk.Frame(root,padding=8); bar.pack(fill='x'); ttk.Label(bar,text='API 키').pack(side='left'); ttk.Entry(bar,textvariable=key,show='*',width=34).pack(side='left',padx=8)
+ttk.Button(bar,text='API 키 저장/변경',command=store_clicked).pack(side='left',padx=3)
+ttk.Button(bar,text='저장 키 삭제',command=delete_clicked).pack(side='left',padx=3)
+ttk.Label(bar,text='예상 초당 크레딧').pack(side='left',padx=5); ttk.Entry(bar,textvariable=rate,width=7).pack(side='left')
+main=ttk.Panedwindow(root,orient='horizontal'); main.pack(fill='both',expand=True,padx=12); left=ttk.Frame(main); right=ttk.Frame(main,padding=10); main.add(left,weight=1); main.add(right,weight=2)
+tree=ttk.Treeview(left,columns=('name','status'),show='headings',height=25); tree.heading('name',text='효과음'); tree.heading('status',text='상태'); tree.column('name',width=205); tree.column('status',width=85); tree.pack(fill='both',expand=True)
+for i,a in items.items(): tree.insert('', 'end',iid=i,values=(i+' '+a['title'],'미생성'))
+ttk.Label(right,textvariable=title,font=('Segoe UI',16,'bold')).pack(anchor='w'); ttk.Label(right,textvariable=reuse,wraplength=580).pack(anchor='w',pady=5)
+prompt=tk.Text(right,height=7,wrap='word',font=('Segoe UI',11)); prompt.pack(fill='x')
+opts=ttk.Frame(right); opts.pack(fill='x',pady=8)
+for label,var in [('길이(초)',dur),('Influence 0~1',inf)]: ttk.Label(opts,text=label).pack(side='left'); ttk.Entry(opts,textvariable=var,width=7).pack(side='left',padx=5)
+ttk.Checkbutton(opts,text='Loop (v2)',variable=loop).pack(side='left')
+variants=ttk.Treeview(right,columns=('file','status','cost'),show='headings',height=7)
+for c,t,w in [('file','생성 파일',300),('status','상태',90),('cost','청구 헤더',80)]: variants.heading(c,text=t); variants.column(c,width=w)
+variants.pack(fill='both',expand=True)
+def refresh():
+    stop_audio()
+    for i,a in items.items():
+        rr=records(i); s='승인' if any(r['status']=='승인' for r in rr) else rr[-1]['status'] if rr else '미생성'; tree.item(i,values=(i+' '+a['title'],s))
+    variants.delete(*variants.get_children())
+    if current:
+        for r in records(current): variants.insert('','end',iid=r['file'],values=(pathlib.Path(r['file']).name,r['status'],r.get('cost','')))
+        if variants.get_children(): variants.selection_set(variants.get_children()[-1])
+def select(event=None):
+    global current
+    if not tree.selection(): return
+    current=tree.selection()[0]; a=items[current]; title.set(current+' · '+a['title']); reuse.set('적용 후보: '+a['reuse']); prompt.delete('1.0','end'); prompt.insert('1.0',a['prompt']); dur.set(str(a['duration'])); inf.set(str(a['influence'])); loop.set(a['loop']); refresh()
+tree.bind('<<TreeviewSelect>>',select)
+def edit():
+    a=items[current]; p=prompt.get('1.0','end').strip(); d=float(dur.get()); f=float(inf.get())
+    if not p or not .5<=d<=30 or not 0<=f<=1: raise ValueError('프롬프트, 길이 또는 Influence 확인')
+    e=dict(prompt=p,duration=d,influence=f,loop=loop.get()); a.update(e); state['edits'][current]=e; save()
+def save_edit():
+    try: edit(); status.set('설정 저장 완료')
+    except Exception as e: messagebox.showerror('설정 오류',str(e))
+def generate(mode):
+    global busy
+    if busy:return
+    try:
+        edit(); k=key.get().strip(); price=float(rate.get()); assert k.startswith('sk_') and price>=0,'sk_로 시작하는 실제 API 키와 요율 확인'
+        targets=[a.copy() for i,a in items.items() if not records(i)] if mode=='batch' else [items[current].copy()]
+        if mode=='single' and records(current): raise ValueError('이미 기록이 있습니다. 재생성 버튼을 사용하세요.')
+        if not targets:return
+        if not messagebox.askyesno('유료 생성 승인',f'{len(targets)}건 / 예상 {sum(a["duration"] for a in targets)*price:.0f} 크레딧\n요율은 사용자 입력 추정치이며 실제 과금과 다를 수 있습니다.\n실행할까요?'):return
+    except Exception as e: messagebox.showerror('확인',str(e));return
+    busy=True; stop.clear(); status.set('생성 중…'); jobs=[]
+    for a in targets:
+        v=len(records(a['id']))+1; path=DATA/'Original'/a['folder']/filename(a,v); path.parent.mkdir(parents=True,exist_ok=True)
+        while path.exists(): v+=1; path=path.with_name(filename(a,v))
+        jobs.append((a,path))
+    def worker():
+        for a,path in jobs:
+            if stop.is_set():break
+            r=dict(id=a['id'],file=str(path.relative_to(BASE)),status='요청 중',settings=a,cost='미확인',time=datetime.datetime.now().isoformat())
+            events.put(('start',r));
+            try:
+                audio,cost,body=request(a,k)
+                with path.open('xb') as f:f.write(audio)
+                r=dict(r,status='검수 대기',cost=cost,request=body); events.put(('result',r))
+            except Exception as e:
+                detail=type(e).__name__+' '+str(e)
+                if isinstance(e, urllib.error.HTTPError):
+                    try: detail += ' / '+e.read(4096).decode('utf-8',errors='replace')
+                    except Exception: detail += ' / 응답 본문 읽기 실패'
+                detail=detail.replace(k,'[REDACTED]')
+                r=dict(r,status='실패/과금 확인',error=detail); events.put(('result',r));break
+        events.put(('end',None))
+    threading.Thread(target=worker,daemon=True).start()
+def poll():
+    global busy
+    try:
+        while True:
+            kind,r=events.get_nowait()
+            if kind=='start':state['records'].append(r);save();refresh()
+            elif kind=='result':
+                state['records']=[r if x['file']==r['file'] else x for x in state['records']];save();refresh();status.set(r['status']+' '+r['id']+' / '+str(r.get('error','')))
+                if r.get('error'): messagebox.showerror('생성 실패 — 상세 오류',r['error'])
+            else:
+                busy=False
+                if not status.get().startswith('실패/과금 확인'): status.set('작업 종료 — 파일을 선택하여 청취하세요')
+    except queue.Empty:pass
+    root.after(150,poll)
+def selected():
+    sel=variants.selection(); return next((r for r in state['records'] if sel and r['file']==sel[0]),None)
+audio_open=False
+audio_file=None
+def mci(command):
+    api=ctypes.windll.winmm
+    result=api.mciSendStringW(command,None,0,None)
+    if result:
+        buf=ctypes.create_unicode_buffer(512)
+        api.mciGetErrorStringW(result,buf,len(buf))
+        raise OSError(f'MCI {result}: {buf.value}')
+def stop_audio():
+    global audio_open,audio_file
+    if audio_open:
+        try: mci('close sea_sfx_preview')
+        except OSError: return
+    audio_open=False; audio_file=None
+def play():
+    global audio_open,audio_file
+    r=selected()
+    if not r or not (BASE/r['file']).is_file():
+        messagebox.showinfo('재생','생성된 음원을 선택하세요.');return
+    stop_audio()
+    try:
+        src=(BASE/r['file']).resolve()
+        mci(f'open "{src}" type mpegvideo alias sea_sfx_preview')
+        audio_open=True; audio_file=r['file']
+        mci('play sea_sfx_preview from 0')
+    except Exception as e:
+        stop_audio();messagebox.showerror('내부 재생 오류',str(e))
+def preview_selection(event=None):
+    r=selected()
+    if audio_open and (not r or r['file']!=audio_file): stop_audio()
+variants.bind('<<TreeviewSelect>>',preview_selection)
+def send_chatgpt():
+    r=selected()
+    if not r or not (BASE/r['file']).is_file():
+        messagebox.showinfo('첨부 준비','생성된 음원을 먼저 선택하세요.');return
+    a=r['settings']; src=(BASE/r['file']).resolve()
+    msg=(f"씨포칼립스 효과음 {r['id']} {a['title']} 검토 요청\n"
+         f"파일: {src.name}\n생성 프롬프트: {a['prompt']}\n"
+         f"길이: {a['duration']}초 / Influence: {a['influence']} / Loop: {a['loop']}\n"
+         "첨부 음원의 분석 가능한 특성을 확인하고, 실제 청취 가능 여부를 구분하여 개선 프롬프트를 제안해줘.")
+    root.clipboard_clear();root.clipboard_append(msg);root.update_idletasks()
+    import subprocess
+    subprocess.Popen(['explorer.exe','/select,',str(src)])
+    status.set('검토 문구 복사 완료. 탐색기에서 선택된 MP3를 현재 ChatGPT 대화에 드래그하고 Ctrl+V로 문구를 붙여넣어 전송하세요.')
+
+def mark(s):
+    if busy:return
+    r=selected()
+    if not r or not (BASE/r['file']).is_file():return
+    if s=='승인':
+        for old in records(r['id']):
+            if old['status']=='승인':old['status']='보류'
+    r['status']=s;save();refresh()
+def export():
+    if busy:return
+    out=DATA/'Exports'/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f');out.mkdir(parents=True)
+    with (out/'Approved.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        w=csv.writer(f);w.writerow(['ID','파일','적용 후보','Loop','길이','Prompt'])
+        for r in state['records']:
+            if r['status']!='승인' or r['id'] not in items:continue
+            a=dict(r['settings'],reuse=items[r['id']]['reuse']) if r['id'] in items else r['settings']; src=BASE/r['file']; dst=out/a['folder']/src.name;dst.parent.mkdir(exist_ok=True);shutil.copy2(src,dst);w.writerow([r['id'],str(dst.relative_to(out)),a['reuse'],a['loop'],a['duration'],a['prompt']])
+    (out/'Claude.txt').write_text('Approved.csv와 음원만 확인하여 기존 Unity 구조에 적용안을 작성하라. 기존 기획 변경 및 플레이 테스트 금지. 적용 후보는 실제 구현 확인 후 사용. 018 릴 조작음과 087 이동 제압음은 일반 저항 정답 입력 시 동시 재생, 086 저항 시작 장력음, 029 약점, 032 저음, 033 파열 레이어. 021은 실제 HP 탄피 이탈 이벤트에 독립 연결. 011 연속 전조 0.6초 유지. 사용자 승인 후 적용.',encoding='utf-8');os.startfile(str(out))
+def manage_item(add=False):
+    if busy:return
+    if not add and not current:return
+    from tkinter import simpledialog
+    i=simpledialog.askstring('항목 추가','새 3자리 ID',parent=root) if add else current
+    if not i:return
+    if add and (len(i)!=3 or not i.isascii() or not i.isdigit() or i in items or i in state.get('hidden_items',[]) or records(i)):
+        messagebox.showerror('ID 오류','사용하지 않은 3자리 숫자 ID를 입력하세요.');return
+    a=items[i].copy() if not add else dict(id=i,title='',folder='Fishing',name='Custom_'+i,duration=.8,loop=False,influence=.3,prompt='',reuse='')
+    for field,label in [('title','항목 이름'),('reuse','재생 시점 / 용도'),('prompt','영문 프롬프트')]:
+        v=simpledialog.askstring('항목 설정',label,initialvalue=a[field],parent=root)
+        if v is None:return
+        if not v.strip():return
+        a[field]=v.strip()
+    state.setdefault('custom_items',{})[i]=a; state['edits'].pop(i,None); items[i]=a;save()
+    if add:tree.insert('','end',iid=i,values=(i+' '+a['title'],'미생성'))
+    tree.selection_set(i);select()
+def hide_item():
+    global current
+    if busy or not current:return
+    if not messagebox.askyesno('항목 숨기기','목록에서 제외합니다. 기존 음원과 기록은 삭제하지 않습니다.'):return
+    i=current;state.setdefault('hidden_items',[]).append(i);items.pop(i);tree.delete(i);current=None;save();refresh()
+    if items:tree.selection_set(next(iter(items)));select()
+    else:title.set('항목 없음');reuse.set('');prompt.delete('1.0','end')
+for row in [[('항목 추가',lambda:manage_item(True)),('항목 수정',manage_item),('항목 숨기기',hide_item)],[('설정 저장',save_edit),('개별 생성',lambda:generate('single')),('미생성 일괄',lambda:generate('batch')),('재생성',lambda:generate('retry')),('추가 호출 중단',stop.set)],[('재생 / 다시 듣기',play),('정지',stop_audio),('승인',lambda:mark('승인')),('반려',lambda:mark('반려')),('보류',lambda:mark('보류')),('승인 음원 내보내기',export)],[('음원 위치 열기 + 검토 문구 복사',send_chatgpt)]]:
+    frame=ttk.Frame(right);frame.pack(fill='x',pady=4)
+    for label,fn in row:ttk.Button(frame,text=label,command=fn).pack(side='left',padx=2)
+ttk.Label(root,textvariable=status,wraplength=1000,padding=10).pack(fill='x');tree.selection_set(next(iter(items))) if items else None;select();poll()
+def close():
+    if busy:messagebox.showinfo('작업 중','추가 호출 중단 후 현재 요청이 끝날 때까지 기다려 주세요.');return
+    stop_audio()
+    root.destroy()
+root.protocol('WM_DELETE_WINDOW',close);root.mainloop()
