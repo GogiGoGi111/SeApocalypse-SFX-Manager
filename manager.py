@@ -273,6 +273,41 @@ for row in [[('항목 추가',lambda:manage_item(True)),('항목 수정',manage_
     frame=ttk.Frame(right);frame.pack(fill='x',pady=4)
     for label,fn in row:ttk.Button(frame,text=label,command=fn).pack(side='left',padx=2)
 ttk.Label(root,textvariable=status,wraplength=1000,padding=10).pack(fill='x');tree.selection_set(next(iter(items))) if items else None;select();poll()
+# Publish only generation metadata, never credentials or audio.
+import subprocess, base64
+sync_results=queue.Queue()
+sync_busy=False
+sync_last=None
+sync_label=tk.StringVar(value='기록 동기화 대기')
+ttk.Label(root,textvariable=sync_label,padding=5).pack(fill='x')
+def sync_status():
+    global sync_busy,sync_last
+    try:
+        while True:
+            ok,payload=sync_results.get_nowait()
+            sync_busy=False
+            if ok: sync_last=payload
+            sync_label.set('기록 동기화 완료' if ok else '기록 동기화 실패 — GitHub 연결 확인 (자동 재시도)')
+    except queue.Empty: pass
+    if not sync_busy:
+        rows=[dict(id=i, generated=any((BASE/r['file']).is_file() for r in records(i) if r.get('file')), records=[dict(name=pathlib.Path(r.get('file','')).name,status=r.get('status',''),exists=bool(r.get('file') and (BASE/r['file']).is_file())) for r in records(i)]) for i in sorted(items)]
+        payload=json.dumps(dict(schema=2,initialized=True,items=rows,hidden=state.get('hidden_items',[])),ensure_ascii=False,sort_keys=True)
+        if payload!=sync_last:
+            sync_busy=True
+            def publish():
+                try:
+                    endpoint='repos/GogiGoGi111/SeApocalypse-SFX-Approved/contents/local-status.json'
+                    def gh(args):
+                        return subprocess.check_output(['gh','api']+args,timeout=25,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                    old=json.loads(gh([endpoint]))
+                    encoded=base64.b64encode(payload.encode('utf-8')).decode('ascii')
+                    if ''.join(old['content'].split())!=encoded:
+                        gh(['--method','PUT',endpoint,'-f','message=Sync SFX generation status','-f','content='+encoded,'-f','sha='+old['sha']])
+                    sync_results.put((True,payload))
+                except Exception: sync_results.put((False,payload))
+            threading.Thread(target=publish,daemon=True).start()
+    root.after(5000 if sync_busy else 15000,sync_status)
+root.after(100,sync_status)
 def close():
     if busy:messagebox.showinfo('작업 중','추가 호출 중단 후 현재 요청이 끝날 때까지 기다려 주세요.');return
     stop_audio()
