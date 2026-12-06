@@ -69,6 +69,30 @@ if not state.get('reel_migration_v1'):
             break
     state['reel_migration_v1']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Reviewed ungenerated items and explicit chat decisions, one-time migration.
+review_rows=json.loads("[[\"001\",\"낚싯대를 휘둘러 찌를 던질 때\",0.7,0.4,false,\"A lightweight flexible wooden fishing rod flicked forward in a quick cast. A narrow natural air swish with a subtle flexible rod vibration. One clean motion, no impact or water sound.\"],[\"003\",\"던진 찌가 수면에 떨어질 때\",0.5,0.4,false,\"A tiny lightweight fishing float landing gently on still seawater. One soft rounded plop, a few delicate droplets, immediate decay. No large splash, suction or underwater bubbling.\"],[\"006\",\"물고기가 미끼를 무는 순간\",0.6,0.45,false,\"A sharp wet gulp as a fish suddenly pulls a small floating fishing bobber beneath calm seawater. Immediate suction, a compact surface pop and rapid decay. One distinct bite, isolated, no background waves.\"],[\"011\",\"연속 저항이 시작되기 직전 물거품\",0.6,0.45,false,\"A sudden concentrated rush of underwater bubbles rapidly rising and bursting at the sea surface. Quick rising intensity, distinct bubbly texture, compact ending. No heavy splash or background ocean.\"],[\"012\",\"물고기가 저항하며 헤엄칠 때\",2,0.35,true,\"A narrow continuous wake from a fish swimming just beneath the sea surface. Smooth rushing water and fine ripples, stable restrained intensity, seamless loop. No tail slaps or large splashes.\"],[\"013\",\"물고기가 수면에서 몸부림칠 때\",0.8,0.4,false,\"A hooked fish making one forceful tail slap against the sea surface. A compact wet slap with scattered droplets and short churning decay. No repeated thrashing, falling object or background waves.\"],[\"015\",\"물고기가 도약한 뒤 물에 다시 떨어질 때\",1,0.4,false,\"A wet fish landing back into seawater after a short leap. One solid water impact, outward splash and quickly settling droplets. Natural weight, no explosion or prolonged thrashing.\"],[\"016\",\"물고기가 당기는 동안 낚싯줄이 팽팽할 때\",2,0.35,true,\"A quiet continuous texture of taut nylon fishing line under steady strain, subtle fiber friction and gentle wooden rod flex. Stable restrained intensity, seamless loop, no sudden tug, winding or snapping.\"],[\"019\",\"저항 방향 입력에 실패했을 때\",0.5,0.45,false,\"A single muted, low-mid pitched wooden knock used as an incorrect action cue. Immediate soft impact, dry hollow texture, abrupt decay. No wood breaking, metallic ring, buzzer or reverb.\"],[\"026\",\"물고기에게 약점이 나타나는 순간\",0.5,0.5,false,\"A single bright, focused acoustic chime signaling an immediate opportunity to strike. Crisp rising attack, warm bell-like tone, very short damped decay. No melody, metallic clatter or long ringing.\"],[\"027\",\"약점 등장 후 슬로우 모션이 시작될 때\",0.6,0.4,false,\"A brief soft inward air sweep transitioning smoothly into quietness, suggesting a momentary slowing of time. Subtle descending texture, smooth decay, no bass hit, chime or cinematic boom.\"],[\"046\",\"낚싯대 내구도가 감소하며 금이 갈 때\",0.6,0.45,false,\"A thin weathered wooden fishing rod bending under sudden strain. One short restrained fiber crack and tight creak, the wood remains intact. Dry close-up sound, no complete break or falling debris.\"],[\"047\",\"낚싯대 내구도가 소진되어 부러질 때\",0.8,0.45,false,\"A slender weathered wooden fishing rod snapping completely in two under tension. One decisive dry wooden crack with tiny splinter sounds and abrupt release of strain. No explosion or heavy tree crash.\"],[\"053\",\"잡은 물고기를 수면 밖으로 들어 올릴 때\",1.2,0.4,false,\"A wet fish lifted upward out of calm seawater. A brief soft surface break followed by thin streams of draining water and a few falling droplets. No fish vocalization or heavy splash.\"],[\"054\",\"물고기 획득에 성공했을 때\",1,0.4,false,\"A restrained satisfying acoustic reward cue for a successful catch. A soft wooden accent followed by a warm, clear resolving brass-like tone. Brief and uplifting, no orchestral fanfare or long melody.\"],[\"060\",\"바다 위에 있을 때 들리는 기본 환경음\",10,0.3,true,\"Quiet open-sea surface ambience on a calm day. Gentle irregular small waves and soft water movement with stable low intensity. Seamless loop, no prominent individual splashes, birds, voices, wind gusts or music.\"],[\"062\",\"건물 주변에서 벽에 파도가 부딪힐 때\",5,0.35,true,\"Gentle seawater lapping against a weathered vertical concrete wall. Small irregular hollow water slaps, subtle bubbling and receding water along the wall. Quiet localized texture, seamless loop, no crashing surf or open-ocean background.\"],[\"077\",\"메뉴 버튼을 눌렀을 때\",0.5,0.45,false,\"A tiny soft mechanical button press with a rounded tactile click. One dry compact contact sound, almost instantaneous decay. No metallic ringing, electronic beep or secondary click.\"]]")
+for i,label,duration,influence,loop_value,p in review_rows:
+    if i not in items: continue
+    items[i]['title']=label
+    if not state.get('review_v112') and not any(r.get('id')==i and r.get('file') and (BASE/r['file']).is_file() for r in state['records']):
+        e=dict(duration=duration,influence=influence,loop=loop_value,prompt=p)
+        items[i].update(e)
+        state['edits'][i]=e
+if '021' in items:
+    items['021'].update(title='물고기 체력 한 칸 감소 시 보조음',reuse='승인된 0.1초 편집본 필요. 원본은 보존하고 적용 보류.')
+if not state.get('review_v112'):
+    for r in state['records']:
+        if r['id'] in ('032','033'): r['status']='보류'
+    for r in state['records']:
+        if r['id']=='018' and pathlib.Path(r['file']).name=='SFX_018_Resistance_Hit_08.mp3' and (BASE/r['file']).is_file():
+            for old in state['records']:
+                if old['id']=='018' and old['status']=='승인': old['status']='보류'
+            r['status']='승인'
+            break
+    state['hidden_items']=sorted(set(state.get('hidden_items',[]))|{'032','033'})
+    state['review_v112']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+for i in ('032','033'): items.pop(i,None)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
@@ -244,7 +268,7 @@ def export():
         for r in state['records']:
             if r['status']!='승인' or r['id'] not in items:continue
             a=dict(r['settings'],reuse=items[r['id']]['reuse']) if r['id'] in items else r['settings']; src=BASE/r['file']; dst=out/a['folder']/src.name;dst.parent.mkdir(exist_ok=True);shutil.copy2(src,dst);w.writerow([r['id'],str(dst.relative_to(out)),a['reuse'],a['loop'],a['duration'],a['prompt']])
-    (out/'Claude.txt').write_text('Approved.csv와 음원만 확인하여 기존 Unity 구조에 적용안을 작성하라. 기존 기획 변경 및 플레이 테스트 금지. 적용 후보는 실제 구현 확인 후 사용. 018 릴 조작음과 087 이동 제압음은 일반 저항 정답 입력 시 동시 재생, 086 저항 시작 장력음, 029 약점 타격 물 파열음. 032 및 033 제작·적용 보류. 087 입력 정확도별 음량 차등 후보는 사용자 승인 후 적용. 021은 실제 HP 탄피 이탈 이벤트에 독립 연결. 011 연속 전조 0.6초 유지. 사용자 승인 후 적용.',encoding='utf-8');os.startfile(str(out))
+    (out/'Claude.txt').write_text('Approved.csv와 음원만 확인하여 기존 Unity 구조에 적용안을 작성하라. 기존 기획 변경 및 플레이 테스트 금지. 적용 후보는 실제 구현 확인 후 사용. 018 릴 조작음과 087 이동 제압음은 일반 저항 정답 입력 시 동시 재생, 086 저항 시작 장력음, 029 약점 타격 물 파열음. 032 및 033 제작·적용 보류. 087 입력 정확도별 음량 차등 후보는 사용자 승인 후 적용. 021은 승인된 0.1초 편집본 확보 전 적용 보류. 확보 후 체력 한 칸 감소 보조음으로 연결. 011 연속 전조 0.6초 유지. 사용자 승인 후 적용.',encoding='utf-8');os.startfile(str(out))
 def manage_item(add=False):
     if busy:return
     if not add and not current:return
