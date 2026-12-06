@@ -93,6 +93,36 @@ if not state.get('review_v112'):
     state['review_v112']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 for i in ('032','033'): items.pop(i,None)
+# User-approved revised sound settings and size/distance variants.
+if not state.get('review_v113'):
+    revised=json.loads("[[\"019\",\"저항 방향 입력에 실패했을 때\",0.6,0.5,false,\"A fishing reel drag clicking rapidly as a hooked fish forcibly pulls fishing line off the spool. A short mechanical ratchet burst, sudden onset and abrupt stop. No reeling in, no buzzer.\"],[\"027\",\"약점 등장 후 슬로우 모션이 시작될 때\",1.5,0.45,false,\"An immersive reverse whoosh swelling inward toward a single focal point, with surrounding air collapsing into a deep muffled hush. Smooth descending pitch, atmospheric time dilation, soft fading tail. No impact or explosion.\"],[\"006\",\"물고기가 미끼를 무는 순간\",0.6,0.5,false,\"A fishing bobber suddenly jerks beneath the water surface, producing a sharp watery plunk and a tiny burst of droplets, immediately followed by a brief taut fishing line twang. Crisp, unmistakable fishing bite cue. No mouth sounds, swallowing or drinking.\"],[\"011\",\"연속 저항이 시작되기 직전\",0.6,0.5,false,\"A rapid cluster of underwater air bubbles continuously rising and bursting at the water surface, overlapping bubbling pops with increasing intensity. Compact bubbling burst, no single isolated bubble or large splash.\"],[\"013\",\"물고기가 수면에서 몸부림칠 때\",1.2,0.5,false,\"A live hooked fish thrashing vigorously in shallow water, its tail repeatedly beating the water into irregular wet splashes, churning ripples and scattered droplets. Natural field recording, water movement dominates, no hard surface contact.\"],[\"046\",\"낚싯대가 부러지기 직전 금이 갈 때\",0.7,0.55,false,\"A thin dry wooden stick slowly bent under pressure, producing several tiny sharp ticking cracks as individual wood fibers begin to split. The stick remains intact. Close dry Foley, discrete brittle crackles, no scraping, sawing or final snap.\"],[\"047\",\"낚싯대가 완전히 부러질 때\",0.5,0.55,false,\"A dry wooden stick forcefully snapped in half by bending it with both hands. One loud crisp woody snap with a brief brittle splinter crack, immediately ending in silence. No sawing, rubbing or falling debris.\"],[\"053\",\"잡은 물고기를 수면 밖으로 들어 올릴 때\",1,0.5,false,\"A wet fish being pulled upward through the water surface, a brief outward splash followed by water streaming off its body and falling back into the sea. Natural water movement, no suction, gulping or vocal sounds.\"]]")
+    groups=json.loads("[[\"001\",[[\"짧은 거리로 찌를 던질 때\",0.5,0.45,false,\"A gentle short fishing rod flick through the air, light and soft, with a quick flexible whip.\"],[\"중간 거리로 찌를 던질 때\",0.6,0.45,false,\"A firm fishing rod casting swing through the air, a crisp accelerating whip and natural rod flex.\"],[\"긴 거리로 찌를 던질 때\",0.8,0.45,false,\"A powerful overhead fishing rod cast, fast accelerating air whip with a sharp flexible rod flick.\"],[\"찌가 날아가는 동안 릴에서 줄이 풀릴 때\",2,0.5,true,\"Fishing line rapidly paying out from an open spinning reel during a cast, smooth fine nylon hiss and light spool friction, steady seamless loop.\"]]],[\"012\",[[\"소형 물고기가 일반 이동할 때\",2,0.45,true,\"Light continuous surface ripples from a small fish swimming just beneath the water.\"],[\"소형 물고기가 급격히 이동할 때\",0.6,0.45,false,\"A tiny fish darting rapidly through shallow water, a quick narrow burst of rippling water.\"],[\"중형 물고기가 일반 이동할 때\",2,0.45,true,\"A steady flowing wake from a medium-sized fish swimming beneath the surface, audible rhythmic water displacement.\"],[\"중형 물고기가 급격히 이동할 때\",0.8,0.45,false,\"A medium-sized fish suddenly accelerating through water, a forceful rush of displaced water and scattered droplets.\"],[\"대형 이상 물고기가 일반 이동할 때\",3,0.45,true,\"A massive fish swimming just below the sea surface, deep broad rolling water displacement and a sustained powerful wake.\"],[\"대형 이상 물고기가 급격히 이동할 때\",1.2,0.45,false,\"A massive fish surging forward beneath the sea surface, a powerful broad rush of displaced seawater and turbulent foam.\"]]],[\"015\",[[\"소형 물고기가 다시 물에 떨어질 때\",0.5,0.5,false,\"A tiny fish landing back into calm water, a light bright plip and a few fine droplets.\"],[\"중형 물고기가 다시 물에 떨어질 때\",0.8,0.5,false,\"A medium fish landing sideways into seawater, a rounded wet splash and short scattered droplets.\"],[\"대형 물고기가 다시 물에 떨어질 때\",1.2,0.5,false,\"A large heavy fish falling back into the sea, a solid broad splash and turbulent water.\"],[\"초대형 물고기가 다시 물에 떨어질 때\",2,0.5,false,\"An enormous fish crashing back into the ocean, powerful water displacement, broad spray and rolling foam.\"],[\"거대형 물고기가 다시 물에 떨어질 때\",3,0.5,false,\"A colossal marine creature falling into the ocean, deep massive water impact and a wide surge of seawater.\"]]],[\"054\",[[\"소형 물고기 획득 성공 시\",0.6,0.45,false,\"A tiny cheerful two-note ta-da reward jingle, cute bright marimba, quick and playful.\"],[\"중형 물고기 획득 성공 시\",0.8,0.45,false,\"A cheerful two-note ta-da reward jingle, warm marimba and a soft bell accent, playful and satisfying.\"],[\"대형 물고기 획득 성공 시\",1,0.45,false,\"A punchy cheerful ta-da reward jingle, rounded playful brass and bright mallet accents, cute and triumphant.\"],[\"초대형 물고기 획득 성공 시\",1.2,0.45,false,\"A fuller cheerful ta-da reward jingle, playful warm brass harmony and sparkling bells, compact and adorable.\"],[\"거대형 물고기 획득 성공 시\",1.4,0.45,false,\"A rich playful ta-da reward jingle with layered rounded brass and bright sparkling mallets, joyful and cute.\"]]]]")
+    custom=state.setdefault('custom_items',{})
+    for i,label,d,f,l,p in revised:
+        if i not in items: continue
+        a=items[i]
+        a.update(title=label,duration=d,influence=f,loop=l,prompt=p)
+        custom[i]=a.copy()
+        state['edits'][i]={k:a[k] for k in ('prompt','duration','influence','loop')}
+    occupied=set(items)|set(custom)|set(state.get('hidden_items',[]))|{r['id'] for r in state['records']}
+    for parent,variants_new in groups:
+        if parent not in items: continue
+        original=items[parent].copy()
+        for index,(label,d,f,l,p) in enumerate(variants_new):
+            i=next(f'{n:03d}' for n in range(100,1000) if f'{n:03d}' not in occupied)
+            occupied.add(i)
+            a=dict(original,id=i,title=label,name=original['name']+'_V'+str(index+1),duration=d,influence=f,loop=l,prompt=p,reuse=label)
+            custom[i]=a.copy()
+            items[i]=a
+        state.setdefault('hidden_items',[]).append(parent)
+        items.pop(parent,None)
+    state['review_v113']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Preserve reviewed titles after earlier migrations on subsequent launches.
+if state.get('review_v113'):
+    for i in ('019','027','006','011','013','046','047','053'):
+        if i in items and i in state.get('custom_items',{}):
+            items[i]['title']=state['custom_items'][i]['title']
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
