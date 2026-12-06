@@ -133,6 +133,35 @@ if not state.get('review_v114'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['review_v114']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Listening review v115. No audio generation or file deletion.
+if not state.get('review_v115'):
+    custom=state.setdefault('custom_items',{})
+    for src,dst,basename in [('106','108','SFX_106_Fish_Water_Rush_V3_Loop_01.mp3'),('107','109','SFX_107_Fish_Water_Rush_V4_01.mp3')]:
+        selected_record=next((r for r in state['records'] if r['id']==src and pathlib.Path(r['file']).name==basename and (BASE/r['file']).is_file()),None)
+        if selected_record and dst in items:
+            for r in state['records']:
+                if r['id']==dst and r['status']=='승인': r['status']='검수 대기'
+            selected_record['id']=dst
+            selected_record['status']='승인'
+            # Keep original file and historical generation settings.
+    for i,d,f,l,p in json.loads("[[\"027\",0.65,0.65,false,\"A compact cinematic action emphasis hit: a tight muted low drum pulse with a short bright metallic resonance that resolves instantly. Confident, focused, clean. No air, wind, sweep, hiss, horror or drone.\"],[\"016\",2,0.6,true,\"A taut nylon cord held under constant strong tension, faint sustained elastic resonance with subtle irregular fiber strain, nearly stationary texture. No reel, ratchet, ticking, winding or repeated attacks. Seamless loop.\"],[\"011\",0.5,0.7,false,\"A sudden aggressive cluster of thick underwater bubbles, rapid overlapping burbling from the first instant, forceful compact bubbling burst that cuts off sharply. No isolated pop.\"],[\"013\",1.4,0.65,false,\"Close recording of one hooked trout at the surface of a quiet pond. Two quick wet tail slaps, a brief quiet gap, then one uneven smaller tail slap. Individual short splashes separated by silence. No flowing water, waterfall, surf or continuous roar.\"],[\"047\",0.5,0.75,false,\"Dry hardwood branch snapped sharply across the grain by two hands. A single abrupt loud brittle wooden fracture, sharp crack and tiny splinters, then silence. No mechanical movement, pedal, creak or rubbing.\"],[\"104\",2,0.55,true,\"One small fish swimming near the surface, irregular light sideways water strokes, two close swishes then a short gap and a softer swish. Natural varying strength and timing, quiet water between strokes, seamless loop.\"],[\"106\",2,0.6,true,\"One medium fish swimming near the surface, uneven distinct sideways water strokes, a pair of moderately strong wet swishes then a pause and a softer stroke. Quiet gaps, natural changing rhythm, seamless loop.\"],[\"107\",1.2,0.6,false,\"One medium fish suddenly darting sideways at the surface, three uneven quick wet strokes, first strong then two lighter, distinct gaps and short decay. No falling object or continuous water flow.\"],[\"110\",0.7,0.65,false,\"A small but substantial fish lands broadside on a calm pond after jumping. A clearly audible punchy wet body slap, compact outward splash and droplets, short decay. Not a tiny plip or coin.\"],[\"111\",0.9,0.65,false,\"A medium fish lands broadside after jumping, a strong rounded wet body slap and outward splash, scattered droplets, short settling ripples.\"],[\"112\",1.2,0.65,false,\"A heavy large fish lands broadside in the sea after a leap, a forceful low wet impact and wide outward spray, short turbulent decay.\"],[\"113\",1.7,0.65,false,\"A very large fish crashes broadside into seawater after jumping, dense powerful wet impact, broad displaced water and heavy scattered spray, then settling ripples.\"],[\"114\",2.2,0.65,false,\"A massive fish lands broadside in the ocean, deep forceful water impact with a wide burst of spray and rolling displaced water that quickly subsides. No explosion or waterfall.\"],[\"115\",0.55,0.6,false,\"A clean modern game catch confirmation, a short warm two-tone electronic UI accent with a soft rounded attack and immediate resolution. Understated, fresh, no piano, bells, sparkle or fanfare.\"],[\"116\",0.7000000000000001,0.6,false,\"A clean modern game catch confirmation, a warm rounded two-tone electronic accent with a slightly fuller resolving tone. Compact, understated, no piano, bells or fanfare.\"],[\"117\",0.8500000000000001,0.6,false,\"A modern game reward confirmation, a confident warm electronic chord accent with a compact rising resolution and clean decay. No melody, orchestral instruments or glitter.\"],[\"118\",1,0.6,false,\"A premium modern game reward confirmation, a warm layered electronic chord with a satisfying compact upward resolution, restrained and clean. No fanfare or piano.\"],[\"119\",1.15,0.6,false,\"A rare catch confirmation, a full warm electronic harmonic accent with a short uplifting resolution and controlled decay. Refined and satisfying, no orchestral fanfare, piano or sparkle.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e)
+        state['edits'][i]=e
+        if i in custom: custom[i].update(e)
+    occupied=set(items)|set(custom)|set(state.get('hidden_items',[]))|{r['id'] for r in state['records']}
+    if '053' in items:
+        i=next(f'{n:03d}' for n in range(120,1000) if f'{n:03d}' not in occupied)
+        a=dict(items['053'],id=i,title='수면 밖으로 들어 올린 물고기가 퍼덕일 때',name='Fish_Air_Flutter',duration=1.2,influence=.6,loop=False,prompt='One wet fish suspended in the air wriggling rapidly. Irregular soft fleshy fin flutter and wet body flex, two short bursts with a pause, tiny droplets. No surface contact, water splash or flowing water.',reuse='053 물 빠지는 소리와 별도로 재생')
+        custom[i]=a.copy(); items[i]=a; occupied.add(i)
+    if '046' in items:
+        for n in (2,3):
+            i=next(f'{j:03d}' for j in range(120,1000) if f'{j:03d}' not in occupied)
+            a=dict(items['046'],id=i,title='낚싯대가 부러지기 직전 금이 갈 때 (변형 '+str(n)+')',name='Rod_Crack_Alt'+str(n),reuse='046과 무작위 교대 재생')
+            custom[i]=a.copy(); items[i]=a; occupied.add(i)
+    state['review_v115']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
