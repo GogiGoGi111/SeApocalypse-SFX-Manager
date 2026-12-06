@@ -162,6 +162,38 @@ if not state.get('review_v115'):
             custom[i]=a.copy(); items[i]=a; occupied.add(i)
     state['review_v115']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v116: approved routing and experimental prompts, preserve original files.
+if not state.get('review_v116'):
+    custom=state.setdefault('custom_items',{})
+    def find_review_record(i,name):
+        return next((r for r in state['records'] if r['id']==i and pathlib.Path(r['file']).name==name and (BASE/r['file']).is_file()),None)
+    a=find_review_record('113','SFX_113_Fish_Landing_V4_01.mp3')
+    b=find_review_record('114','SFX_114_Fish_Landing_V5_01.mp3')
+    c=find_review_record('121','SFX_121_Rod_Crack_Alt2_01.mp3')
+    t=find_review_record('016','SFX_016_Line_Tension_Loop_04.mp3')
+    if a and b:
+        a['id']='114'; b['id']='113'; a['status']=b['status']='승인'
+    if c:
+        for r in state['records']:
+            if r['id']=='047' and r['status']=='승인': r['status']='검수 대기'
+        c['id']='047'; c['status']='승인'
+        state.setdefault('hidden_items',[]).append('121'); items.pop('121',None)
+    if t:
+        for r in state['records']:
+            if r['id']=='016' and r['status']=='승인': r['status']='검수 대기'
+        t['status']='승인'
+    if '016' in items:
+        items['016']['reuse']='최신 승인 음원 짧게 비반복 재생, 반복 루프 금지'
+        custom['016']=items['016'].copy()
+    for i,d,f,l,p in json.loads("[[\"027\",0.8,0.65,false,\"A short tape-speed slowdown effect: a clear pitched electronic tone rapidly bends downward and stretches, then settles into silence. Clean action-game time manipulation, no wind or impact.\"],[\"011\",0.5,0.7,false,\"A close recording of a sudden burst of air released through submerged tubing, a dense rapid guttural blub-blub-blub, abruptly cut off.\"],[\"013\",1.2,0.65,false,\"Close Foley of a single wet fish wriggling at the surface of still water: two brief sideways sweeps of water separated by quiet, then a smaller third sweep. Only water and soft wet movement.\"],[\"046\",0.7,0.7,false,\"A dry branch slowly bending until its wood fibers split longitudinally, a distinct short tearing woody crack, then silence. The branch remains connected.\"],[\"104\",1.5,0.6,false,\"A small fish swimming sideways through still shallow water, three uneven short watery strokes, with quiet gaps and changing strength.\"],[\"106\",1.8,0.6,false,\"A medium fish swimming sideways through still water, three uneven wet swishes of moderate strength, separated by quiet gaps.\"],[\"107\",1.2,0.6,false,\"A medium fish darts sideways through still water, two strong short watery sweeps and a softer third, irregular gaps.\"],[\"110\",0.8,0.65,false,\"A small fish returning to water after a jump, a substantial wet body splash with a compact outward surge and droplets.\"],[\"111\",1,0.65,false,\"A medium fish returning to water after a jump, a firm broad wet body splash and outward surge.\"],[\"112\",1.3,0.65,false,\"A large fish returning to water after a jump, a heavy broad wet body splash and a short surge of displaced water.\"],[\"115\",0.6,0.6,false,\"A restrained tactile survival-game confirmation: a soft wooden tap and a quiet warm resolving tonal accent, intimate and understated.\"],[\"116\",0.75,0.6,false,\"A restrained survival-game catch confirmation: a rounded wooden tap and a warm low tonal resolution, intimate and understated.\"],[\"117\",0.8999999999999999,0.6,false,\"A satisfying survival-game catch confirmation: a firm wooden accent and a warm brief harmonic resolution, grounded and restrained.\"],[\"118\",1.0499999999999998,0.6,false,\"A substantial survival-game catch confirmation: a deep rounded wooden accent and a fuller warm harmonic resolution, no celebration fanfare.\"],[\"119\",1.2,0.6,false,\"A rare survival-game catch confirmation: a deep tactile accent and a rich but restrained warm harmonic resolution, conveying relief and achievement.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in custom: custom[i].update(e)
+    state['review_v116']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+if state.get('review_v116') and '016' in items:
+    items['016']['reuse']='최신 승인 음원 짧게 비반복 재생, 반복 루프 금지'
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
@@ -336,7 +368,7 @@ def export():
         w=csv.writer(f);w.writerow(['ID','파일','적용 후보','Loop','길이','Prompt'])
         for r in state['records']:
             if r['status']!='승인' or r['id'] not in items:continue
-            a=dict(r['settings'],reuse=items[r['id']]['reuse']) if r['id'] in items else r['settings']; src=BASE/r['file']; dst=out/a['folder']/src.name;dst.parent.mkdir(exist_ok=True);shutil.copy2(src,dst);w.writerow([r['id'],str(dst.relative_to(out)),a['reuse'],a['loop'],a['duration'],a['prompt']])
+            a=dict(r['settings'],reuse=items[r['id']]['reuse']) if r['id'] in items else r['settings']; src=BASE/r['file']; dst=out/a['folder']/src.name;dst.parent.mkdir(exist_ok=True);shutil.copy2(src,dst);w.writerow([r['id'],str(dst.relative_to(out)),a['reuse'],False if r['id']=='016' else a['loop'],a['duration'],a['prompt']])
     (out/'Claude.txt').write_text('Approved.csv와 음원만 확인하여 기존 Unity 구조에 적용안을 작성하라. 기존 기획 변경 및 플레이 테스트 금지. 적용 후보는 실제 구현 확인 후 사용. 018 릴 조작음과 087 이동 제압음은 일반 저항 정답 입력 시 동시 재생, 086 저항 시작 장력음, 029 약점 타격 물 파열음. 032 및 033 제작·적용 보류. 087 입력 정확도별 음량 차등 후보는 사용자 승인 후 적용. 021은 승인된 0.1초 편집본 확보 전 적용 보류. 확보 후 체력 한 칸 감소 보조음으로 연결. 011 연속 전조 0.6초 유지. 사용자 승인 후 적용.',encoding='utf-8');os.startfile(str(out))
 def manage_item(add=False):
     if busy:return
