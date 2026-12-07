@@ -287,7 +287,7 @@ def save():
 # v125: source-derived previews, no paid generation.
 def build_reward_previews():
     import subprocess, sys
-    if state.get('review_v125'): return
+    if state.get('review_v127'): return
     src=next((BASE/r['file'] for r in state['records'] if r['id']=='117' and pathlib.Path(r['file']).name=='SFX_117_Catch_Success_V3_03.mp3' and (BASE/r['file']).is_file()),None)
     if src is None: raise ValueError('117 승인 원본 파일을 찾을 수 없어요.')
     exe=shutil.which('ffmpeg')
@@ -298,19 +298,31 @@ def build_reward_previews():
             subprocess.run([sys.executable,'-m','pip','install','imageio-ffmpeg'],check=True,timeout=180,creationflags=0x08000000)
             import imageio_ffmpeg
         exe=imageio_ffmpeg.get_ffmpeg_exe()
-    for i,delay,decay in [('118',45,0.10),('119',70,0.16)]:
+    import array, wave
+    raw=subprocess.check_output([exe,'-nostdin','-v','error','-i',str(src),'-f','f32le','-ac','1','-ar','44100','-'],timeout=30,creationflags=0x08000000)
+    x=array.array('f'); x.frombytes(raw)
+    sr=44100
+    for i,duration,notes in [('118',1.22,[(1.25,.24,.30)]),('119',1.36,[(1.25,.22,.29),(1.5,.36,.23)])]:
         a=items[i].copy()
-        dst=DATA/'Processed'/('SFX_'+i+'_Catch_Success_Source117_v125.wav')
+        dst=DATA/'Processed'/('SFX_'+i+'_Catch_Success_Progression_v127.wav')
         dst.parent.mkdir(parents=True,exist_ok=True)
-        filt=f'aecho=0.96:0.94:{delay}:{decay},volume=0.94,apad=pad_dur=0.12'
-        subprocess.run([exe,'-nostdin','-v','error','-y','-i',str(src),'-af',filt,'-c:a','pcm_s16le',str(dst)],check=True,timeout=30,creationflags=0x08000000)
-        import wave
-        with wave.open(str(dst),'rb') as w: duration=w.getnframes()/w.getframerate()
-        a.update(duration=duration,loop=False,prompt='117 approved original; subtle resonance extension, no new attack, no paid generation.')
+        y=[0.0]*int(sr*duration)
+        for k,v in enumerate(x): y[k]=v*.85
+        for ratio,offset,gain in notes:
+            z=x[int(.18*sr):]; n=int((len(z)-1)/ratio)
+            for j in range(n):
+                pos=j*ratio; k=int(pos); f=pos-k
+                v=z[k]*(1-f)+z[k+1]*f
+                y[int(offset*sr)+j]+=v*gain*min(1,j/(.065*sr),(n-1-j)/(.10*sr))
+        scale=min(1,max(abs(v) for v in x)/max(abs(v) for v in y))
+        pcm=array.array('h',(int(v*scale*32767) for v in y))
+        with wave.open(str(dst),'wb') as w:
+            w.setparams((1,2,sr,0,'NONE','not compressed')); w.writeframes(pcm.tobytes())
+        a.update(duration=duration,loop=False,prompt='Source 117 with new ascending pitched voices and soft onset.')
         rel=str(dst.relative_to(BASE))
         if not any(r['file']==rel for r in state['records']):
-            state['records'].append(dict(id=i,file=rel,status='미검토',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request={'source':src.name,'filter':filt}))
-    state['review_v125']=True
+            state['records'].append(dict(id=i,file=rel,status='미검토',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request={'source':src.name,'notes':notes}))
+    state['review_v127']=True
     save()
 def reward_preview_start():
     try:
