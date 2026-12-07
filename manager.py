@@ -573,4 +573,76 @@ def close():
     stop_audio()
     root.destroy()
 root.protocol('WM_DELETE_WINDOW',close);root.after(500,reward_preview_start)
+
+# Approved handoff: private repository only, no API generation.
+import hashlib, re
+handoff_results=queue.Queue()
+handoff_busy=False
+handoff_done=None
+handoff_label=tk.StringVar(value='승인 음원 전달 대기')
+ttk.Label(root,textvariable=handoff_label,padding=5).pack(fill='x')
+def handoff_tick():
+    global handoff_busy,handoff_done
+    try:
+        ok,signature,message=handoff_results.get_nowait()
+        handoff_busy=False
+        if ok: handoff_done=signature
+        handoff_label.set(message)
+    except queue.Empty: pass
+    if not handoff_busy and not busy:
+        snapshot=tuple(sorted((r['id'],r['file']) for r in state['records'] if r.get('status')=='승인' and r['id'] in items))
+        if snapshot and snapshot!=handoff_done:
+            handoff_busy=True
+            def worker():
+                try:
+                    repo='GogiGoGi111/SeApocalypse-SFX-Approved'
+                    def gh(*args,input_data=None):
+                        return subprocess.check_output(['gh','api',*args],input=input_data,timeout=120,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                    if json.loads(gh('repos/'+repo)).get('private') is not True: raise ValueError('비공개 저장소 확인 실패')
+                    prefix='repos/'+repo+'/contents/'
+                    def get(name):
+                        return json.loads(gh(prefix+name))
+                    def put(name,data,old=None):
+                        body=dict(message='Sync approved SFX',content=base64.b64encode(data).decode('ascii'))
+                        if old: body['sha']=old['sha']
+                        gh('--method','PUT',prefix+name,'--input','-',input_data=json.dumps(body).encode())
+                    approved=json.loads(base64.b64decode(get('AudioManifest.json')['content']))
+                    expected=sorted((x['id'],x['name']) for x in approved['files'])
+                    if sorted((i,pathlib.Path(p).name) for i,p in snapshot)!=expected: raise ValueError('승인 목록 불일치')
+                    project=pathlib.Path.home()/'SeApocalypse'
+                    if not all((project/x).is_dir() for x in ('Assets','Packages','ProjectSettings')): raise ValueError('Unity 경로 확인 필요')
+                    dest=project/'SFX_Inbox';dest.mkdir(exist_ok=True)
+                    try: previous=get('approved.json')
+                    except subprocess.CalledProcessError: previous=None
+                    entries=[]
+                    for i,p in snapshot:
+                        src=(BASE/p).resolve()
+                        if not src.is_relative_to(DATA.resolve()) or not re.fullmatch(r'SFX_[0-9]{3}_[A-Za-z0-9_]+\.(wav|mp3)',src.name): raise ValueError('음원 경로 오류')
+                        data=src.read_bytes()
+                        if not data: raise ValueError('빈 음원')
+                        digest=hashlib.sha256(data).hexdigest()
+                        name='audio/'+src.name
+                        try: old=get(name)
+                        except subprocess.CalledProcessError: old=None
+                        if old is None or old.get('sha')!=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(): put(name,data,old)
+                        remote=base64.b64decode(get(name)['content'])
+                        if hashlib.sha256(remote).hexdigest()!=digest: raise ValueError('원격 해시 불일치')
+                        target=dest/src.name
+                        if not target.exists() or hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
+                            tmp=target.with_suffix(target.suffix+'.tmp');tmp.write_bytes(remote);os.replace(tmp,target)
+                        if hashlib.sha256(target.read_bytes()).hexdigest()!=digest: raise ValueError('로컬 해시 불일치')
+                        entries.append(dict(id=i,name=src.name,sha256=digest))
+                    instructions=base64.b64decode(get('AudioImplementation.md')['content'])
+                    payload=json.dumps(dict(schema=1,files=entries),ensure_ascii=False,indent=2).encode()
+                    if previous is None or base64.b64decode(previous['content'])!=payload: put('approved.json',payload,previous)
+                    if base64.b64decode(get('approved.json')['content'])!=payload: raise ValueError('목록 검증 실패')
+                    for name,data in [('AudioImplementation.md',instructions),('AudioManifest.json',payload)]:
+                        target=dest/name;tmp=target.with_suffix('.tmp');tmp.write_bytes(data);os.replace(tmp,target)
+                    handoff_results.put((True,snapshot,f'승인 음원 전달 및 해시 검증 완료: {len(entries)}개'))
+                except Exception as e:
+                    handoff_results.put((False,snapshot,'승인 음원 전달 실패: '+type(e).__name__+' / '+str(e)[:180]))
+            threading.Thread(target=worker,daemon=True).start()
+    root.after(30000,handoff_tick)
+root.after(1000,handoff_tick)
+
 root.mainloop()
