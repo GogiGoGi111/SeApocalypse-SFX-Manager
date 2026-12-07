@@ -259,6 +259,13 @@ if not state.get('review_v121'):
         state.setdefault('custom_items',{})['123']=items['123'].copy()
     state['review_v121']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v122: fish market group thrashing; preserve all existing audio.
+if not state.get('review_v122') and '123' in items:
+    e=dict(duration=2.5,influence=0.7,loop=False,prompt="Several live fish thrashing together on a fish market sorting table, out of water. Dense, overlapping wet slaps as their bodies and tails repeatedly strike the solid surface. Rapid irregular bursts of fleshy impacts with varying strength. Isolated close-up recording, without market chatter or background ambience.")
+    items['123'].update(e); state['edits']['123']=e
+    state.setdefault('custom_items',{})['123']=items['123'].copy()
+    state['review_v122']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
