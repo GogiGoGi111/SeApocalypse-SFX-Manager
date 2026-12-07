@@ -1,7 +1,7 @@
 {
-  "version": "1.2.9",
+  "version": "1.2.10",
   "files": {
     "manager.py": "e2dc188876a380454ab290395854f83fd05f5ae66dd4f54953db169571be71a6",
-    "catalog.txt": "5e20429554bd966d44d49383cf725e3c60e4c6284b2a3305e6a2999fc4b6447c"
+    "catalog.txt": "97b7515763b61dba04b8e2df463d851baa07bfdd003b2e2768c3ef4663dbf45d"
   }
 }
