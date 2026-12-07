@@ -286,51 +286,40 @@ def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
 def build_reward_previews():
-    import subprocess, sys
-    if state.get('review_v127'): return
-    src=next((BASE/r['file'] for r in state['records'] if r['id']=='117' and pathlib.Path(r['file']).name=='SFX_117_Catch_Success_V3_03.mp3' and (BASE/r['file']).is_file()),None)
-    if src is None: raise ValueError('117 승인 원본 파일을 찾을 수 없어요.')
-    exe=shutil.which('ffmpeg')
-    if not exe:
-        try:
-            import imageio_ffmpeg
-        except ImportError:
-            subprocess.run([sys.executable,'-m','pip','install','imageio-ffmpeg'],check=True,timeout=180,creationflags=0x08000000)
-            import imageio_ffmpeg
-        exe=imageio_ffmpeg.get_ffmpeg_exe()
-    import array, wave
-    raw=subprocess.check_output([exe,'-nostdin','-v','error','-i',str(src),'-f','f32le','-ac','1','-ar','44100','-'],timeout=30,creationflags=0x08000000)
-    x=array.array('f'); x.frombytes(raw)
+    import array, wave, math
+    if state.get('review_v128'): return
     sr=44100
-    for i,duration,notes in [('118',1.22,[(1.25,.24,.30)]),('119',1.36,[(1.25,.22,.29),(1.5,.36,.23)])]:
+    for i,duration,notes in [('118',1.22,[(196,.0),(440,.10),(659.255,.20),(880,.30)]),('119',1.36,[(196,.0),(440,.10),(659.255,.20),(880,.30),(987.767,.40)])]:
         a=items[i].copy()
-        dst=DATA/'Processed'/('SFX_'+i+'_Catch_Success_Progression_v127.wav')
+        dst=DATA/'Processed'/('SFX_'+i+'_New_Motif_v128.wav')
         dst.parent.mkdir(parents=True,exist_ok=True)
-        y=[0.0]*int(sr*duration)
-        for k,v in enumerate(x): y[k]=v*.85
-        for ratio,offset,gain in notes:
-            z=x[int(.18*sr):]; n=int((len(z)-1)/ratio)
-            for j in range(n):
-                pos=j*ratio; k=int(pos); f=pos-k
-                v=z[k]*(1-f)+z[k+1]*f
-                y[int(offset*sr)+j]+=v*gain*min(1,j/(.065*sr),(n-1-j)/(.10*sr))
-        scale=min(1,max(abs(v) for v in x)/max(abs(v) for v in y))
-        pcm=array.array('h',(int(v*scale*32767) for v in y))
+        y=[0.0]*round(sr*duration)
+        for freq,onset in notes:
+            offset=round(onset*sr)
+            for k in range(offset,len(y)):
+                t=(k-offset)/sr
+                env=(1-math.exp(-t/.028))*math.exp(-t/.24)*min(1,(len(y)-1-k)/(.075*sr))
+                p=2*math.pi*freq*t
+                y[k]+=env*(math.sin(p)+.16*math.sin(2*p)*math.exp(-t/.13)+.045*math.sin(3*p)*math.exp(-t/.08))
+        peak=max(abs(v) for v in y)
+        pcm=array.array('h',(round(v/peak*8191) for v in y))
         with wave.open(str(dst),'wb') as w:
             w.setparams((1,2,sr,0,'NONE','not compressed')); w.writeframes(pcm.tobytes())
-        a.update(duration=duration,loop=False,prompt='Source 117 with new ascending pitched voices and soft onset.')
+        with wave.open(str(dst),'rb') as w:
+            if w.getnframes()!=len(y) or w.getsampwidth()!=2: raise ValueError('WAV 검증 실패')
+        a.update(duration=duration,loop=False,prompt='New synthesized ascending motif; soft onset, no copied waveform.')
         rel=str(dst.relative_to(BASE))
         if not any(r['file']==rel for r in state['records']):
-            state['records'].append(dict(id=i,file=rel,status='미검토',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request={'source':src.name,'notes':notes}))
-    state['review_v127']=True
+            state['records'].append(dict(id=i,file=rel,status='미검토',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request={'notes':notes,'method':'synthesis'}))
+    state['review_v128']=True
     save()
 def reward_preview_start():
     try:
         build_reward_previews()
         refresh()
-        status.set('118·119 원본 기반 편집 완료')
+        status.set('118·119 신규 음원 제작 완료')
     except Exception as e:
-        status.set('118·119 편집 실패: '+str(e))
+        status.set('118·119 제작 실패: '+str(e))
 def records(i): return [r for r in state['records'] if r['id']==i]
 def filename(a,v): return f"SFX_{a['id']}_{a['name']}{'_Loop' if a['loop'] else ''}_{v:02d}.mp3"
 def request(a,key):
