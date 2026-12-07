@@ -32,3 +32,45 @@
 128|잔잔한 바닷바람|Ambience|Sea_Breeze|15|1|Soft steady open sea breeze, gentle airy natural wind with subtle variation and seamless loop. No waves, birds, whistling, storm, voices or music.|060과 청감 중복 확인 후 사용
 129|갈매기 울음소리 1|Ambience|Seagull_Call_V1|3|0|A distant natural seagull giving a brief clear call over open sea, soft distant perspective, isolated call with natural decay. No waves, wind, voices or music.|129~130 무작위 간헐 재생, 간격 미확정
 130|갈매기 울음소리 2|Ambience|Seagull_Call_V2|3|0|A distant natural seagull giving a slightly different short call phrase, same distant perspective, natural decay. No waves, wind, voices or music.|129~130 무작위 간헐 재생, 간격 미확정
+131|단검 찌르기|Combat|Dagger_Thrust|0.5|0|One quick sharp short forward blade air swish, compact attack and decay. No contact, voice or music.|단검 찌르기 동작
+132|나무 창 찌르기|Combat|Spear_Thrust|0.6|0|One fast straight wooden spear thrust through air, narrow woody swish, no impact or voice.|나무 창 찌르기 동작
+133|나무도끼 횡 휘두르기|Combat|Axe_Swing|0.7|0|One broad horizontal heavy wooden axe air whoosh, weighty movement, no impact or voice.|나무도끼 횡 공격
+134|나무 망치 내려찍기|Combat|Hammer_Down|0.7|0|One heavy downward wooden hammer air whoosh, compact and weighty, no impact or voice.|나무 망치 내려찍기
+135|권총 발사음|Pistol|Pistol_Shot|1|0|Single punchy fictional pistol shot sound effect, crisp transient and short natural decay, no music or other actions.|권총 발사
+136|권총 탄피 떨어지는 소리|Pistol|Pistol_Casing|0.8|0|One small empty brass casing dropping and lightly bouncing on a hard floor, isolated metallic clinks.|권총 탄피 착지
+137|권총 장전음|Pistol|Pistol_Reload|2|0|Compact fictional pistol reload Foley, tactile mechanical clicks and handling, no firing or voice.|권총 장전
+138|권총 총알 없음|Pistol|Pistol_Empty|0.5|0|One dry compact mechanical empty trigger click, no shot or voice.|권총 탄약 없음
+139|권총탄 생명체 충돌음|Pistol|Pistol_Impact_Flesh|0.7|0|One compact damp soft-body projectile impact, dull wet thud, no gore, voice or gunshot.|권총탄 해당 표면 충돌
+140|권총탄 시멘트 충돌음|Pistol|Pistol_Impact_Concrete|0.7|0|One sharp projectile impact on concrete, brief gritty dust and tiny stone ticks, no gunshot.|권총탄 해당 표면 충돌
+141|권총탄 물 충돌음|Pistol|Pistol_Impact_Water|0.7|0|One small fast projectile splash into water, sharp plip and short droplets, no gunshot.|권총탄 해당 표면 충돌
+142|권총탄 강철 충돌음|Pistol|Pistol_Impact_Steel|0.7|0|One sharp metallic ricochet ping off steel, brief ringing decay, no gunshot.|권총탄 해당 표면 충돌
+143|샷건 장전음|Shotgun|Shotgun_Reload|1.5|0|One compact fictional shotgun loading Foley, tactile shell handling and mechanical click, no firing or pump sound.|샷건 장전
+144|펌프식 샷건 펌프 소리|Shotgun|Shotgun_Pump|0.8|0|One distinct fictional shotgun pump action Foley, two crisp mechanical clacks in one short movement, no firing.|샷건 펌프 동작
+145|샷건 발사음|Shotgun|Shotgun_Shot|1.2|0|Single deep punchy fictional shotgun blast sound effect, broad transient and short decay, no other actions or music.|샷건 발사
+146|샷건 총알 없음|Shotgun|Shotgun_Empty|0.5|0|One dry hollow mechanical empty trigger click, no blast or voice.|샷건 탄약 없음
+147|샷건 탄피 떨어지는 소리|Shotgun|Shotgun_Casing|0.8|0|One empty plastic shotgun shell with brass base dropping on hard ground, light hollow bounce and metallic tick.|샷건 탄피 착지
+148|샷건 연기 소리|Shotgun|Shotgun_Smoke|1|0|A clearly audible but delicate short airy hiss for a fictional post-shot smoke visual, smooth fading air texture, no blast or machinery.|발사 후 연기 연출, 인게임에서 아주 낮은 음량
+149|샷건탄 생명체 충돌음|Shotgun|Shotgun_Impact_Flesh|0.8|0|A compact cluster of damp soft-body impacts almost together, broad dull wet thud, no gore, voice or gunshot.|샷건탄 해당 표면 충돌
+150|샷건탄 시멘트 충돌음|Shotgun|Shotgun_Impact_Concrete|0.8|0|A tight cluster of sharp impacts on concrete, gritty stone ticks and dust, no gunshot.|샷건탄 해당 표면 충돌
+151|샷건탄 물 충돌음|Shotgun|Shotgun_Impact_Water|0.8|0|A tight cluster of small sharp water splashes and droplets, short decay, no gunshot.|샷건탄 해당 표면 충돌
+152|샷건탄 강철 충돌음|Shotgun|Shotgun_Impact_Steel|0.8|0|A tight cluster of metallic ricochet pings off steel, short ringing decay, no gunshot.|샷건탄 해당 표면 충돌
+153|시멘트 발소리 1|Footsteps|Step_Concrete_V1|0.6|0|One isolated walking footstep on dry concrete floor, firm compact sole contact. Natural consistent weight, variation 1, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+154|시멘트 발소리 2|Footsteps|Step_Concrete_V2|0.6|0|One isolated walking footstep on dry concrete floor, firm compact sole contact. Natural consistent weight, variation 2, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+155|시멘트 발소리 3|Footsteps|Step_Concrete_V3|0.6|0|One isolated walking footstep on dry concrete floor, firm compact sole contact. Natural consistent weight, variation 3, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+156|풀 발소리 1|Footsteps|Step_Grass_V1|0.6|0|One isolated walking footstep on grass-covered ground, soft vegetation rustle and foot contact. Natural consistent weight, variation 1, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+157|풀 발소리 2|Footsteps|Step_Grass_V2|0.6|0|One isolated walking footstep on grass-covered ground, soft vegetation rustle and foot contact. Natural consistent weight, variation 2, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+158|풀 발소리 3|Footsteps|Step_Grass_V3|0.6|0|One isolated walking footstep on grass-covered ground, soft vegetation rustle and foot contact. Natural consistent weight, variation 3, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+159|얕은 물 발소리 1|Footsteps|Step_Shallow_Water_V1|0.6|0|One isolated walking footstep on shallow water, distinct small splash and droplets. Natural consistent weight, variation 1, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+160|얕은 물 발소리 2|Footsteps|Step_Shallow_Water_V2|0.6|0|One isolated walking footstep on shallow water, distinct small splash and droplets. Natural consistent weight, variation 2, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+161|얕은 물 발소리 3|Footsteps|Step_Shallow_Water_V3|0.6|0|One isolated walking footstep on shallow water, distinct small splash and droplets. Natural consistent weight, variation 3, no sequence, voice or music.|해당 지형 한 걸음, 3종 무작위
+162|플레이어 피격 소리 1|Player|Male_Hurt_V1|0.7|0|Young adult male, one short natural involuntary pain grunt, restrained, variation 1, no words, screaming, impact or music.|플레이어 피격, 3종 무작위
+163|플레이어 피격 소리 2|Player|Male_Hurt_V2|0.7|0|Young adult male, one short natural involuntary pain grunt, restrained, variation 2, no words, screaming, impact or music.|플레이어 피격, 3종 무작위
+164|플레이어 피격 소리 3|Player|Male_Hurt_V3|0.7|0|Young adult male, one short natural involuntary pain grunt, restrained, variation 3, no words, screaming, impact or music.|플레이어 피격, 3종 무작위
+165|스태미나 고갈 헉헉 호흡|Player|Male_Exhausted|3|0|Young adult male breathing hard from exhaustion, clearly audible natural panting, no words, screaming, footsteps or music.|스태미나 고갈 상태, 반복 조건 미확정
+166|공격 힘주는 숨소리 1|Player|Male_Exertion_V1|0.5|0|Young adult male, one short forceful breath expelled through nose or mouth during exertion, variation 1. Breath only, no shout, voiced grunt, words or impact.|공격 동작, 3종 무작위
+167|공격 힘주는 숨소리 2|Player|Male_Exertion_V2|0.5|0|Young adult male, one short forceful breath expelled through nose or mouth during exertion, variation 2. Breath only, no shout, voiced grunt, words or impact.|공격 동작, 3종 무작위
+168|공격 힘주는 숨소리 3|Player|Male_Exertion_V3|0.5|0|Young adult male, one short forceful breath expelled through nose or mouth during exertion, variation 3. Breath only, no shout, voiced grunt, words or impact.|공격 동작, 3종 무작위
+169|플레이어 구르기|Player|Player_Roll|1|0|One quick body roll Foley, clothing rustle and soft ground contact, compact movement, no voice or music.|구르기 동작
+170|적 총알 플레이어 스침|Combat|Enemy_Bullet_Pass|0.5|0|One brief fictional projectile flyby sound passing close to the listener, sharp airy zip, no impact, gunshot or voice.|몬스터 총알이 플레이어 가까이 통과
+171|안드로이드 레이저 조준|Monster|Android_Laser_Aim|1|0|Distinct futuristic android targeting cue, clean rising electronic tone with a short focused pulse, no firing, voice or music.|기계형 안드로이드 레이저 조준
+172|안드로이드 레이저 발사|Monster|Android_Laser_Fire|0.8|0|One sharp futuristic laser discharge, crisp electronic energy burst and short decay, no targeting cue, impact or music.|기계형 안드로이드 레이저 발사
