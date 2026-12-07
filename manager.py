@@ -194,6 +194,18 @@ if not state.get('review_v116'):
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 if state.get('review_v116') and '016' in items:
     items['016']['reuse']='최신 승인 음원 짧게 비반복 재생, 반복 루프 금지'
+# v117: preserve liked slowdown character, warning timing, dry raft Foley.
+if not state.get('review_v117'):
+    for i,d,f,l,p in json.loads("[[\"027\",1.5,0.65,false,\"A tape-speed slowdown effect: a clear pitched electronic tone bends downward and stretches gradually over the entire clip, lingering in the slowed low register before settling into silence. Clean action-game time manipulation, no wind or impact.\"],[\"011\",0.6,0.7,false,\"A forceful compact underwater bubbling warning. Several large overlapping deep gurgles, buh-luh-luh-luh, erupt immediately and grow more urgent across the entire six-tenths of a second, ending sharply at peak intensity. Continuous clustered boiling-like bubbles, not a single pop, no splash, no machinery.\"],[\"120\",1.2,0.65,false,\"A single fish flopping on dry rough wooden raft planks. Irregular soft fleshy body thuds and rapid fin flutter against the boards, two short bursts separated by a pause. Dry close Foley, no water sounds, no splashes, no dripping.\"],[\"115\",0.65,0.55,false,\"A quiet moment of relief after surviving a difficult task, a single warm muted plucked string note resolving softly, intimate and earthy, no UI beep or fanfare.\"],[\"116\",0.8,0.55,false,\"A restrained warm acoustic two-note resolution, conveying relief at securing food, soft muted strings, no bright chime or fanfare.\"],[\"117\",0.95,0.55,false,\"A grounded survival-game success cue, a brief warm low acoustic string harmony resolving with quiet confidence, no percussion or fanfare.\"],[\"118\",1.1,0.55,false,\"A brief expressive low acoustic string harmony, conveying earned relief after a hard struggle, fuller resonance but restrained, no triumphant fanfare.\"],[\"119\",1.25,0.55,false,\"A deeply satisfying brief warm acoustic string resolution, earned relief after a dangerous struggle, rich low resonance, intimate and restrained, no orchestral fanfare or bright chimes.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    if '120' in items:
+        items['120'].update(title='뗏목 위에서 물고기가 파닥거릴 때',reuse='뗏목 위 물고기 몸부림, 053과 별도')
+        state.setdefault('custom_items',{})['120']=items['120'].copy()
+    state['review_v117']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
