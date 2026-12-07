@@ -223,6 +223,21 @@ if not state.get('review_v118'):
         custom[i]=a.copy(); items[i]=a
     state['review_v118']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v119: dense bubbles, brisk bittersweet rewards, two approved landing variants.
+if not state.get('review_v119'):
+    for i,d,f,l,p in json.loads("[[\"011\",0.6,0.7,false,\"Dozens of small and medium air bubbles rapidly bubbling and bursting together at the water surface. A dense continuous fast bubbling sound, blubblubblubblubblub, from the first instant to the end. Many overlapping bubble bursts with virtually no gaps.\"],[\"118\",1.25,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. Two quick rising notes on muted nylon-string acoustic guitar, brisk light articulation, warm dry intimate recording, bittersweet harmony with an uplifting finish. No bells, electronic UI tones, piano, percussion or fanfare. Fuller guitar harmony, lively upward motion, never descending or slowing.\"],[\"119\",1.4,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. Two quick rising notes on muted nylon-string acoustic guitar, brisk light articulation, warm dry intimate recording, bittersweet harmony with an uplifting finish. No bells, electronic UI tones, piano, percussion or fanfare. Richest layered guitar harmony, lively upward motion and satisfying bittersweet resolution, never descending or slowing.\"],[\"123\",3,0.65,true,\"A live fish lying on a wooden deck, repeatedly flopping its soft body from side to side. Irregular soft fleshy flaps and gentle dull body slaps against the floor. Several quick flops, a pause, then more flopping. Natural animal movement. No metallic clicks, mechanical sounds, weapons or water.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    if '120' in items:
+        items['120']['reuse']='뗏목 최초 접촉 시 승인된 03, 04 중 하나를 동일 확률로 무작위 재생'
+        state.setdefault('custom_items',{})['120']=items['120'].copy()
+        for r in state['records']:
+            if r['id']=='120' and pathlib.Path(r['file']).name in ('SFX_120_Fish_Air_Flutter_03.mp3','SFX_120_Fish_Air_Flutter_04.mp3') and (BASE/r['file']).is_file():
+                r['status']='승인'
+    state['review_v119']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
@@ -386,7 +401,7 @@ def mark(s):
     if busy:return
     r=selected()
     if not r or not (BASE/r['file']).is_file():return
-    if s=='승인':
+    if s=='승인' and r['id']!='120':
         for old in records(r['id']):
             if old['status']=='승인':old['status']='보류'
     r['status']=s;save();refresh()
