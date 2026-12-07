@@ -282,6 +282,15 @@ if not state.get('review_v124'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['review_v124']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# One-time correction for the sea breeze generation preset only.
+if not state.get('sea_breeze_v1211') and '128' in items and items['128'].get('name') == 'Sea_Breeze':
+    e = dict(duration=5.0, influence=0.7, loop=True, prompt="Clearly audible coastal wind blowing steadily across an exposed wooden raft on the open ocean. Distinct full-bodied rushing air with natural gusts and continuous wind texture from beginning to end. Moderate wind strength, seamless loop. No silence, waves, birds, music or microphone distortion.")
+    items['128'].update(e)
+    state['edits'].setdefault('128', {}).update(e)
+    if '128' in state.get('custom_items', {}):
+        state['custom_items']['128'].update(e)
+    state['sea_breeze_v1211'] = True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
