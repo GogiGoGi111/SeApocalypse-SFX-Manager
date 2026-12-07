@@ -442,8 +442,14 @@ def mci(command):
 def stop_audio():
     global audio_open,audio_file
     if audio_open:
-        try: mci('close sea_sfx_preview')
-        except OSError: return
+        try:
+            if audio_file and pathlib.Path(audio_file).suffix.lower()=='.wav':
+                import winsound
+                winsound.PlaySound(None,0)
+            else:
+                mci('close sea_sfx_preview')
+        except (OSError,RuntimeError):
+            pass
     audio_open=False; audio_file=None
 def play():
     global audio_open,audio_file
@@ -453,9 +459,14 @@ def play():
     stop_audio()
     try:
         src=(BASE/r['file']).resolve()
-        mci(f'open "{src}" type {"waveaudio" if src.suffix.lower()==".wav" else "mpegvideo"} alias sea_sfx_preview')
-        audio_open=True; audio_file=r['file']
-        mci('play sea_sfx_preview from 0')
+        if src.suffix.lower()=='.wav':
+            import winsound
+            winsound.PlaySound(str(src),winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            audio_open=True; audio_file=r['file']
+        else:
+            mci(f'open "{src}" type mpegvideo alias sea_sfx_preview')
+            audio_open=True; audio_file=r['file']
+            mci('play sea_sfx_preview from 0')
     except Exception as e:
         stop_audio();messagebox.showerror('내부 재생 오류',str(e))
 def preview_selection(event=None):
