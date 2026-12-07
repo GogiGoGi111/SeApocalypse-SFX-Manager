@@ -284,6 +284,41 @@ if not state.get('review_v124'):
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v125: source-derived previews, no paid generation.
+def build_reward_previews():
+    import subprocess, sys
+    if state.get('review_v125'): return
+    src=next((BASE/r['file'] for r in state['records'] if r['id']=='117' and pathlib.Path(r['file']).name=='SFX_117_Catch_Success_V3_03.mp3' and (BASE/r['file']).is_file()),None)
+    if src is None: raise ValueError('117 승인 원본 파일을 찾을 수 없어요.')
+    exe=shutil.which('ffmpeg')
+    if not exe:
+        try:
+            import imageio_ffmpeg
+        except ImportError:
+            subprocess.run([sys.executable,'-m','pip','install','imageio-ffmpeg'],check=True,timeout=180,creationflags=0x08000000)
+            import imageio_ffmpeg
+        exe=imageio_ffmpeg.get_ffmpeg_exe()
+    for i,delay,decay in [('118',45,0.10),('119',70,0.16)]:
+        a=items[i].copy()
+        dst=DATA/'Processed'/('SFX_'+i+'_Catch_Success_Source117_v125.wav')
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        filt=f'aecho=0.96:0.94:{delay}:{decay},volume=0.94,apad=pad_dur=0.12'
+        subprocess.run([exe,'-nostdin','-v','error','-y','-i',str(src),'-af',filt,'-c:a','pcm_s16le',str(dst)],check=True,timeout=30,creationflags=0x08000000)
+        import wave
+        with wave.open(str(dst),'rb') as w: duration=w.getnframes()/w.getframerate()
+        a.update(duration=duration,loop=False,prompt='117 approved original; subtle resonance extension, no new attack, no paid generation.')
+        rel=str(dst.relative_to(BASE))
+        if not any(r['file']==rel for r in state['records']):
+            state['records'].append(dict(id=i,file=rel,status='미검토',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request={'source':src.name,'filter':filt}))
+    state['review_v125']=True
+    save()
+def reward_preview_start():
+    try:
+        build_reward_previews()
+        refresh()
+        status.set('118·119 원본 기반 편집 완료')
+    except Exception as e:
+        status.set('118·119 편집 실패: '+str(e))
 def records(i): return [r for r in state['records'] if r['id']==i]
 def filename(a,v): return f"SFX_{a['id']}_{a['name']}{'_Loop' if a['loop'] else ''}_{v:02d}.mp3"
 def request(a,key):
@@ -418,7 +453,7 @@ def play():
     stop_audio()
     try:
         src=(BASE/r['file']).resolve()
-        mci(f'open "{src}" type mpegvideo alias sea_sfx_preview')
+        mci(f'open "{src}" type {"waveaudio" if src.suffix.lower()==".wav" else "mpegvideo"} alias sea_sfx_preview')
         audio_open=True; audio_file=r['file']
         mci('play sea_sfx_preview from 0')
     except Exception as e:
@@ -525,4 +560,5 @@ def close():
     if busy:messagebox.showinfo('작업 중','추가 호출 중단 후 현재 요청이 끝날 때까지 기다려 주세요.');return
     stop_audio()
     root.destroy()
-root.protocol('WM_DELETE_WINDOW',close);root.mainloop()
+root.protocol('WM_DELETE_WINDOW',close);root.after(500,reward_preview_start)
+root.mainloop()
