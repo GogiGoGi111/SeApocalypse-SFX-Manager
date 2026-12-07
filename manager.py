@@ -238,6 +238,15 @@ if not state.get('review_v119'):
                 r['status']='승인'
     state['review_v119']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v120: short guitar rewards and deck impact Foley based on documented wet-cloth techniques.
+if not state.get('review_v120'):
+    for i,d,f,l,p in json.loads("[[\"118\",0.8,0.65,false,\"A brief upbeat yet bittersweet survival game success cue. Two brisk ascending notes strummed on a muted steel-string acoustic guitar, audible finger and fret texture, compact warm chord accent, immediately damped strings. No harp, arpeggio, piano, bells or lingering resonance.\"],[\"119\",0.9,0.65,false,\"A brief upbeat yet bittersweet survival game success cue. Two brisk ascending notes strummed on a muted steel-string acoustic guitar, audible finger and fret texture, a fuller warm chord accent, immediately damped strings. No harp, arpeggio, piano, bells or lingering resonance.\"],[\"123\",3,0.65,true,\"Close Foley of a freshly caught fish violently writhing on a wooden boat deck. Its whole body bends and repeatedly smacks flat against the boards, like a damp folded washcloth slapped rapidly against a hard surface. Sharp broad fleshy slaps alternating with heavier body thuds, frantic uneven bursts and short pauses. No standing water or splashes.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['review_v120']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
