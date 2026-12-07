@@ -273,6 +273,15 @@ if not state.get('review_v123') and '123' in items:
     state.setdefault('custom_items',{})['123']=items['123'].copy()
     state['review_v123']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v124: match measured approved 115-117 pitch centers and compact envelope.
+if not state.get('review_v124'):
+    for i,p in [('118',"A very short, clear, buoyant acoustic reward chime made from a single crisp low plucked G3 attack followed immediately by bright ringing A4 and E5 together. Light, clean string resonance, a cheerful yet gently bittersweet character, compact natural decay. No strummed chord sequence, harp glissando, percussion or cinematic swell. A slightly richer upper harmonic shimmer, with the same compact rhythm."),('119',"A very short, clear, buoyant acoustic reward chime made from a single crisp low plucked G3 attack followed immediately by bright ringing A4 and E5 together. Light, clean string resonance, a cheerful yet gently bittersweet character, compact natural decay. No strummed chord sequence, harp glissando, percussion or cinematic swell. A fuller luminous upper harmonic shimmer, with the same compact rhythm and a stronger sense of reward.")]:
+        if i not in items: continue
+        e=dict(duration=1.0,influence=0.75,loop=False,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['review_v124']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
