@@ -291,6 +291,17 @@ if not state.get('sea_breeze_v1211') and '128' in items and items['128'].get('na
         state['custom_items']['128'].update(e)
     state['sea_breeze_v1211'] = True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat preset correction, once per local state; preserve audio and approval records.
+if not state.get('combat_presets_v1213'):
+    corrections = {"132":"One fast clean forward air whoosh from a wooden spear thrust, a narrow forceful rush of displaced air, immediate stop. Air movement only, no scraping, rubbing, wall contact, impact or voice.","137":"Realistic weighty handgun reload Foley for a grounded game, firm metallic handling and solid mechanical clacks, close dry recording. No toy plastic rattles, electronic sounds or gunshot.","138":"Two unmistakable sharp dry metallic clicks, tick-tick, close and distinct empty weapon feedback. No shot, toy squeak, voice or music.","139":"One immediate compact punchy wet thup as a projectile hits soft tissue, dense fleshy impact with a short abrupt stop. No splash, gore, voice or gunshot.","140":"One solid compact low-mid thup of a projectile striking concrete, brief gritty impact tail, no long crumbling, ringing or gunshot.","142":"One realistic hard steel projectile ricochet, sharp metallic strike followed by a very brief fast deflection zing, grounded and dry. No cartoon boing, toy laser, exaggerated whistle or music.","144":"One crisp satisfying two-part mechanical shotgun pump Foley, a forceful backward and forward movement, distinct chunky chack-chick, clean metallic sliding and firm stops. No shot or voice.","146":"Two unmistakable sharp dry metallic clicks, tick-tick, close and distinct empty weapon feedback, slightly heavier hollow mechanical tone. No shot, toy squeak or music.","147":"One clearly audible empty shotgun shell dropping onto hard ground, distinct hollow plastic clack and brass-base tick with a short bounce, close dry recording. No gunshot or background."}
+    for i,p in corrections.items():
+        if i not in items: continue
+        e=dict(prompt=p,influence=.7)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['combat_presets_v1213']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -375,6 +386,12 @@ def refresh():
     stop_audio()
     for i,a in items.items():
         rr=records(i); s='승인' if any(r['status']=='승인' for r in rr) else rr[-1]['status'] if rr else '미생성'; tree.item(i,values=(i+' '+a['title'],s))
+    # Keep ungenerated first, pending next, approved last; preserve selection.
+    def order(i):
+        rr=records(i)
+        return (2 if any(r['status']=='승인' for r in rr) else 1 if rr else 0, int(i))
+    for pos,i in enumerate(sorted(items,key=order)):
+        if tree.index(i)!=pos: tree.move(i,'',pos)
     variants.delete(*variants.get_children())
     if current:
         for r in records(current): variants.insert('','end',iid=r['file'],values=(pathlib.Path(r['file']).name,r['status'],r.get('cost','')))
