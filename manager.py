@@ -266,6 +266,13 @@ if not state.get('review_v122') and '123' in items:
     state.setdefault('custom_items',{})['123']=items['123'].copy()
     state['review_v122']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v123: isolated fish impacts; no market location or human ambience.
+if not state.get('review_v123') and '123' in items:
+    e=dict(duration=2.5,influence=0.8,loop=False,prompt="Multiple live fish writhing on a solid surface. Dense overlapping wet body and tail impacts, rapid irregular fleshy slaps of varying strength. Only the physical impacts of the fish, isolated in silence.")
+    items['123'].update(e); state['edits']['123']=e
+    state.setdefault('custom_items',{})['123']=items['123'].copy()
+    state['review_v123']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
