@@ -247,6 +247,18 @@ if not state.get('review_v120'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['review_v120']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v121: stationary fish body contact and short chord-based rewards.
+if not state.get('review_v121'):
+    for i,d,f,l,p in json.loads("[[\"118\",0.65,0.65,false,\"A compact bittersweet acoustic game reward sting, a brisk pair of warm muted guitar chord strums with a lightly syncopated rhythm, bright attack and immediate stop. A small moment of earned joy in a lonely world.\"],[\"119\",0.75,0.65,false,\"A compact bittersweet acoustic game reward sting, a brisk pair of warm muted guitar chord strums with a lightly syncopated rhythm, fuller second chord with a hopeful suspended harmony, bright attack and immediate stop. A small moment of earned joy in a lonely world.\"],[\"123\",2.5,0.7,false,\"Extreme close-up of one freshly caught fish lying in one spot, twisting its slippery body sideways and flicking its tail against the surface. Rapid sticky fleshy slaps in uneven clusters: flap-flapflap, pause, flapflap-flap. Light squelchy skin contact, no heavy thuds, footsteps, running, shoes, splashing or mechanical clicks.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    if '123' in items:
+        items['123']['reuse']='120 이후 보관 완료까지 짧은 비루프 몸부림 클립을 불규칙 간격으로 반복, 보관 시 정지'
+        state.setdefault('custom_items',{})['123']=items['123'].copy()
+    state['review_v121']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
