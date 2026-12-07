@@ -206,6 +206,23 @@ if not state.get('review_v117'):
         state.setdefault('custom_items',{})['120']=items['120'].copy()
     state['review_v117']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v118: consistent reward family and separate raft contact / ongoing movement.
+if not state.get('review_v118'):
+    custom=state.setdefault('custom_items',{})
+    for i,d,f,l,p in json.loads("[[\"011\",0.6,0.7,false,\"A forceful compact underwater bubbling warning. A dense barrage of many rapid overlapping deep bubble bursts, buh-luh-luh-luh-luh-luh, with numerous distinct small bubble pops layered over the deep gurgles throughout the entire six-tenths of a second. Immediate onset, increasing urgency, sharp ending at peak intensity. No single isolated pop, splash or machinery.\"],[\"115\",0.8,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. The same two-note rising motif played on a muted nylon-string acoustic guitar, warm dry intimate recording, short natural decay, quiet earned relief. No bells, electronic UI tones, piano, percussion or fanfare. Very soft single guitar voice, lightest attack.\"],[\"116\",0.9500000000000001,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. The same two-note rising motif played on a muted nylon-string acoustic guitar, warm dry intimate recording, short natural decay, quiet earned relief. No bells, electronic UI tones, piano, percussion or fanfare. Same single guitar voice, slightly firmer attack and longer resonance.\"],[\"117\",1.1,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. The same two-note rising motif played on a muted nylon-string acoustic guitar, warm dry intimate recording, short natural decay, quiet earned relief. No bells, electronic UI tones, piano, percussion or fanfare. Same guitar motif, fuller attack and subtle octave doubling.\"],[\"118\",1.25,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. The same two-note rising motif played on a muted nylon-string acoustic guitar, warm dry intimate recording, short natural decay, quiet earned relief. No bells, electronic UI tones, piano, percussion or fanfare. Same guitar motif, stronger octave doubling and fuller resonance.\"],[\"119\",1.4,0.65,false,\"A grounded post-apocalyptic survival game catch confirmation. The same two-note rising motif played on a muted nylon-string acoustic guitar, warm dry intimate recording, short natural decay, quiet earned relief. No bells, electronic UI tones, piano, percussion or fanfare. Same guitar motif, strongest warm octave doubling and longest natural resonance.\"]]"):
+        if i not in items: continue
+        e=dict(duration=d,influence=f,loop=l,prompt=p)
+        items[i].update(e); state['edits'][i]=e
+        if i in custom: custom[i].update(e)
+    if '120' in items:
+        items['120'].update(title='물고기를 처음 뗏목 위에 올렸을 때',reuse='뗏목 최초 접촉 시 1회, 기존 음원 유지')
+        custom['120']=items['120'].copy()
+        occupied=set(items)|set(custom)|set(state.get('hidden_items',[]))|{r['id'] for r in state['records']}
+        i=next(f'{n:03d}' for n in range(123,1000) if f'{n:03d}' not in occupied)
+        a=dict(items['120'],id=i,title='보관하지 않은 물고기가 뗏목 위에서 계속 파닥거릴 때',name='Fish_Raft_Flop_Loop',duration=3.0,influence=.65,loop=True,prompt='A single fish already lying on dry rough wooden raft planks, repeatedly flopping in place. Rapid irregular soft fleshy body taps and fin flutter in several uneven clusters, brief quiet gaps, varying strength. No initial landing impact, no water, splashes, dripping, wood cracking or rhythmic machinery. Seamless quiet loop boundary.',reuse='최초 접촉음 120 이후, 물고기 보관 완료까지 불규칙 반복, 보관 시 정지')
+        custom[i]=a.copy(); items[i]=a
+    state['review_v118']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def records(i): return [r for r in state['records'] if r['id']==i]
