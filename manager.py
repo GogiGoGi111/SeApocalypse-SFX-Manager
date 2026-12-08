@@ -302,6 +302,17 @@ if not state.get('combat_presets_v1213'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['combat_presets_v1213']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Revised isolated impact Foley presets.
+if not state.get('impact_presets_v1216'):
+    corrections = {"139":"Single close-miked dense flesh penetration Foley. Compact deep muffled thump with a tiny fibrous tearing transient, abrupt decay, isolated dry studio recording.","140":"Single small hard object striking solid dry concrete at high speed. Tight blunt knock with a sharp mineral crack and a tiny gritty stone-chip scatter, isolated dry studio Foley."}
+    for i,p in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=.5,influence=.7,loop=False)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['impact_presets_v1216']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -521,10 +532,12 @@ def mark(s):
     if s=='승인' and r['id']!='120':
         for old in records(r['id']):
             if old['status']=='승인':old['status']='보류'
+    before=list(tree.get_children())
+    pos=before.index(r['id'])
     r['status']=s;save();refresh()
     if s=='승인':
-        # Advance to the first remaining work item after approval.
-        pending=[i for i in tree.get_children() if not any(x['status']=='승인' for x in records(i))]
+        # Continue from the approved item's former position; wrap only at the end.
+        pending=[i for i in before[pos+1:]+before[:pos] if not any(x['status']=='승인' for x in records(i))]
         if pending:
             target=pending[0]
             tree.selection_set(target)
