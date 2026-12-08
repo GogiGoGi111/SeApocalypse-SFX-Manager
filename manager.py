@@ -411,6 +411,18 @@ if not state.get('combat_review_v1222'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['combat_review_v1222']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v1.2.23: local-first combat Foley; never overwrite approved takes.
+LOCAL_FIRST = {'162','163','164','166','169'}
+if not state.get('combat_review_v1223'):
+    for i in LOCAL_FIRST:
+        if i not in items or any(r.get('id')==i and r.get('status')=='승인' for r in state['records']): continue
+        usage = '동일 인물 녹음본에서 개별 발성 분리: 윽 / 읍 / 큭' if i in ('162','163','164') else '입으로 한 번 들숨, 날숨 전 구간만 추출 (최대 3초)' if i=='166' else '실제 인체 어깨-등-골반 접촉과 의복 마찰 Foley'
+        e=dict(reuse=usage)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['combat_review_v1223']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -522,9 +534,11 @@ def generate(mode):
     if busy:return
     try:
         edit(); k=key.get().strip(); price=float(rate.get()); assert k.startswith('sk_') and price>=0,'sk_로 시작하는 실제 API 키와 요율 확인'
-        targets=[a.copy() for i,a in items.items() if not records(i)] if mode=='batch' else [items[current].copy()]
+        targets=[a.copy() for i,a in items.items() if not records(i) and i not in LOCAL_FIRST] if mode=='batch' else [items[current].copy()]
         if mode=='single' and records(current): raise ValueError('이미 기록이 있습니다. 재생성 버튼을 사용하세요.')
         if not targets:return
+        if any(a['id'] in LOCAL_FIRST for a in targets):
+            if not messagebox.askyesno('반복 실패 항목','동일 음색이나 들숨 방향이 보장되지 않습니다. 로컬 음원 가져오기/구간 추출을 먼저 권장합니다. 그래도 유료 SFX 생성을 진행할까요?'):return
         if not messagebox.askyesno('유료 생성 승인',f'{len(targets)}건 / 예상 {sum(a["duration"] for a in targets)*price:.0f} 크레딧\n요율은 사용자 입력 추정치이며 실제 과금과 다를 수 있습니다.\n실행할까요?'):return
     except Exception as e: messagebox.showerror('확인',str(e));return
     busy=True; stop.clear(); status.set('생성 중…'); jobs=[]
@@ -609,6 +623,64 @@ def preview_selection(event=None):
     r=selected()
     if audio_open and (not r or r['file']!=audio_file): stop_audio()
 variants.bind('<<TreeviewSelect>>',preview_selection)
+def import_combat_audio(trim=False):
+    if busy or current not in LOCAL_FIRST:return
+    from tkinter import filedialog, simpledialog
+    import wave, subprocess
+    a=items[current].copy()
+    if trim:
+        r=selected()
+        if not r or not (BASE/r['file']).is_file():return
+        src=(BASE/r['file']).resolve()
+    else:
+        chosen=filedialog.askopenfilename(filetypes=[('Audio','*.wav *.mp3')])
+        if not chosen:return
+        src=pathlib.Path(chosen)
+    start=end=None
+    if trim or src.suffix.lower()=='.wav':
+        if trim:
+            start=simpledialog.askfloat('구간 시작','청취로 확인한 시작 초',minvalue=0,parent=root)
+            if start is None:return
+            end=simpledialog.askfloat('구간 끝','청취로 확인한 종료 초 (166: 날숨 시작 전)',minvalue=0,parent=root)
+            if end is None:return
+            if end<=start or (current=='166' and end-start>3):
+                messagebox.showerror('구간 오류','종료는 시작보다 커야 하며 166번은 최대 3초입니다.');return
+    elif current=='166':
+        messagebox.showinfo('들숨 확인','166번은 WAV 또는 기존 MP3의 구간 추출을 사용하세요.');return
+    stop_audio()
+    dst_dir=DATA/'Processed'/a['folder']; dst_dir.mkdir(parents=True,exist_ok=True)
+    v=len(records(current))+1
+    ext='.wav' if trim else src.suffix.lower()
+    dst=dst_dir/(pathlib.Path(filename(a,v)).stem+ext)
+    while dst.exists():
+        v+=1; dst=dst_dir/(pathlib.Path(filename(a,v)).stem+ext)
+    tmp=dst.with_suffix('.tmp'+ext)
+    try:
+        if trim and src.suffix.lower()=='.wav':
+            with wave.open(str(src),'rb') as w:
+                rate=w.getframerate(); first=round(start*rate); last=round(end*rate)
+                if not 0<=first<last<=w.getnframes():raise ValueError('원본 길이 밖의 구간')
+                w.setpos(first); data=w.readframes(last-first); params=w.getparams()
+            with wave.open(str(tmp),'wb') as w:
+                w.setparams(params); w.writeframes(data)
+        elif trim:
+            exe=shutil.which('ffmpeg')
+            if not exe:raise ValueError('MP3 구간 추출에는 로컬 FFmpeg가 필요합니다. WAV는 설치 없이 가능합니다.')
+            subprocess.run([exe,'-nostdin','-v','error','-ss',str(start),'-i',str(src),'-t',str(end-start),'-c:a','pcm_s16le',str(tmp)],check=True,timeout=30,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        else:
+            shutil.copyfile(src,tmp)
+        if ext=='.wav':
+            with wave.open(str(tmp),'rb') as w:
+                duration=w.getnframes()/w.getframerate()
+                if duration<=0 or (current=='166' and duration>3):raise ValueError('음원 길이 오류')
+                a['duration']=duration
+        if not tmp.stat().st_size:raise ValueError('빈 음원')
+        tmp.replace(dst)
+        state['records'].append(dict(id=current,file=str(dst.relative_to(BASE)),status='검수 대기',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request=dict(method='local_trim' if trim else 'local_import',source=src.name,start=start,end=end)))
+        save(); refresh(); status.set('로컬 후보 추가 완료 — 원본 보존 / API 호출 없음 / 청취 검수 필요')
+    except Exception as e:
+        tmp.unlink(missing_ok=True); messagebox.showerror('로컬 음원 오류',str(e))
+
 def send_chatgpt():
     r=selected()
     if not r or not (BASE/r['file']).is_file():
@@ -675,7 +747,7 @@ def hide_item():
     i=current;state.setdefault('hidden_items',[]).append(i);items.pop(i);tree.delete(i);current=None;save();refresh()
     if items:tree.selection_set(next(iter(items)));select()
     else:title.set('항목 없음');reuse.set('');prompt.delete('1.0','end')
-for row in [[('항목 추가',lambda:manage_item(True)),('항목 수정',manage_item),('항목 숨기기',hide_item)],[('설정 저장',save_edit),('개별 생성',lambda:generate('single')),('미생성 일괄',lambda:generate('batch')),('재생성',lambda:generate('retry')),('추가 호출 중단',stop.set)],[('재생 / 다시 듣기',play),('정지',stop_audio),('승인',lambda:mark('승인')),('반려',lambda:mark('반려')),('보류',lambda:mark('보류')),('승인 음원 내보내기',export)],[('음원 위치 열기 + 검토 문구 복사',send_chatgpt)]]:
+for row in [[('항목 추가',lambda:manage_item(True)),('항목 수정',manage_item),('항목 숨기기',hide_item)],[('설정 저장',save_edit),('개별 생성',lambda:generate('single')),('미생성 일괄',lambda:generate('batch')),('재생성',lambda:generate('retry')),('추가 호출 중단',stop.set)],[('재생 / 다시 듣기',play),('정지',stop_audio),('승인',lambda:mark('승인')),('반려',lambda:mark('반려')),('보류',lambda:mark('보류')),('승인 음원 내보내기',export)],[('로컬 음원 가져오기',import_combat_audio),('선택 음원 구간 추출',lambda:import_combat_audio(True))],[('음원 위치 열기 + 검토 문구 복사',send_chatgpt)]]:
     frame=ttk.Frame(right);frame.pack(fill='x',pady=4)
     for label,fn in row:ttk.Button(frame,text=label,command=fn).pack(side='left',padx=2)
 ttk.Label(root,textvariable=status,wraplength=1000,padding=10).pack(fill='x');tree.selection_set(next(iter(items))) if items else None;select();poll()
