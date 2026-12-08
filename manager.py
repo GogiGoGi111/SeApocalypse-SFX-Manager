@@ -335,6 +335,22 @@ if not state.get('combat_review_v1217'):
                 x['status']='보류'
     state['combat_review_v1217']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat review v1.2.18.
+if not state.get('combat_review_v1218'):
+    corrections = {"139":[0.5,"Isolated hunting game bullet hit on animal flesh, a single dense soft wet punch, muffled low thud with a moist pop, impact only, no gun report."],"140":[0.7,"Isolated bullet impact against solid rock, a clearly audible short dry hard tick and blunt stone knock, impact only, no gun report."],"141":[0.5,"One tiny high-speed bullet contact with water surface, a crisp tick with a minuscule splash, isolated impact only."],"160":[0.6,"One boot stepping down into a shallow rain puddle on pavement, a short natural splash and wet foot slap, outdoors, dry recording."],"162":[0.5,"Male arcade game damage voice, one abrupt clipped spoken 'uh!', about 0.15 seconds, hard stop."],"163":[0.5,"Male arcade game damage voice, one abrupt clipped spoken 'ak!', about 0.15 seconds, hard stop."],"164":[0.5,"Male arcade game damage voice, one abrupt clipped spoken 'ik!', about 0.15 seconds, hard stop."],"166":[0.7,"One quiet controlled nasal inhale, a man drawing in a small breath to concentrate, unvoiced, close dry recording."],"169":[0.7,"Fast forward shoulder roll on firm ground, two uneven short body contact thumps with a brief shoe scuff, quick stop."],"170":[0.5,"Single cinematic bullet near-miss flyby past the listener's ear, a brief high-pitched whistling phew with rapid Doppler pitch drop, isolated flyby only, no gun report."],"171":[1,"Low-pitched steady electronic warning buzz, soft fine zzz vibration, constant pitch, clean synthesized tone."],"172":[0.5,"Single thin sci-fi laser beam pulse, clean narrow high-frequency electronic pew, fast attack and short decay, restrained energy discharge."]}
+    for i,(d,p) in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=d,influence=.7,loop=False)
+        if i=='166': e.update(title='집중하는 숨소리',reuse='집중 시 단일 들숨, 적용 조건 미확정')
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    for i in ('167','168'):
+        if not any(x.get('id')==i and x.get('status')=='승인' for x in state['records']):
+            items.pop(i,None)
+            state['hidden_items']=sorted(set(state.get('hidden_items',[]))|{i})
+    state['combat_review_v1218']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
