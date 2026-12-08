@@ -362,6 +362,17 @@ if not state.get('combat_review_v1219'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['combat_review_v1219']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat review v1.2.20.
+if not state.get('combat_review_v1220'):
+    corrections = {"162":[0.5,"One adult male short forceful closed-throat effort grunt, a sharp compressed ngh, as bracing the abdomen against a blow. Immediate silence."],"163":[0.5,"One adult male closed-mouth muffled mmph, sudden muscular effort, clipped consonant-like sound, immediate silence."],"164":[0.5,"One adult male abrupt guttural kkh effort grunt, clenched jaw, very short percussive voice, immediate silence."],"166":[3,"Close-miked adult male taking one deep continuous audible inhalation, drawing air steadily into his lungs through slightly parted lips for two seconds, then holding his breath in silence."],"169":[0.8,"One human performing a fast somersault on firm ground, shoulder and back contacting the ground in a rapid connected sequence of weighted muffled body thuds, ending with a short landing."],"171":[1,"A soft low-pitched synthesized electrical buzz, continuous fine rapid vibration, steady volume and pitch, clean electronic tone."],"172":[0.5,"One short focused sci-fi laser beam firing pulse, thin bright electronic tone with a sharp onset and rapid downward pitch sweep, immediate silence."]}
+    for i,(d,p) in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=d,influence=.7,loop=False)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['combat_review_v1220']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
