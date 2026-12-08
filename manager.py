@@ -373,6 +373,33 @@ if not state.get('combat_review_v1220'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['combat_review_v1220']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat review v1.2.21: preserve approved zombie take and reopen player slot.
+if not state.get('combat_review_v1221'):
+    approved=[x for x in state['records'] if x.get('id')=='163' and x.get('status')=='승인']
+    occupied=set(items)|set(state.get('custom_items',{}))|set(state.get('hidden_items',[]))|{x['id'] for x in state['records']}
+    if approved and all(x.get('file') and (BASE/x['file']).is_file() for x in approved):
+        zid=str(next(i for i in range(174,1000) if str(i) not in occupied))
+        z=dict(items['163'],id=zid,title='좀비 피격음',name='Zombie_Hurt',reuse='좀비 피격 시')
+        items[zid]=z
+        state.setdefault('custom_items',{})[zid]=z
+        for x in approved:
+            x['id']=zid
+            x['settings']=dict(x['settings'],id=zid,title=z['title'],name=z['name'],reuse=z['reuse'])
+    corrections={
+        '162':(.5,"Same young adult male game protagonist, mid-low natural speaking register, restrained dry close voice. One sharp clenched-jaw uh effort syllable, 0.15 seconds, silence."),
+        '163':(.5,"Same young adult male game protagonist, mid-low natural speaking register, restrained dry close voice. One sharp closed-mouth mmph effort syllable, 0.15 seconds, silence."),
+        '164':(.5,"Same young adult male game protagonist, mid-low natural speaking register, restrained dry close voice. One sharp clenched-jaw kuh effort syllable, 0.15 seconds, silence."),
+        '169':(1.2,"Real human body rolling sideways on a gym mat once, continuous weighted shoulder-back-hip contact, one connected tumbling rumble, stationary feet, no steps."),
+        '172':(.5,"One synthesized arcade laser shot: PYOOONG. Pure pitched electronic oscillator chirp, instantaneous onset, fast falling pitch and short decay, one pulse only, silence.")
+    }
+    for i,(d,p) in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=d,influence=.7,loop=False)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['combat_review_v1221']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
