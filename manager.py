@@ -522,6 +522,15 @@ def mark(s):
         for old in records(r['id']):
             if old['status']=='승인':old['status']='보류'
     r['status']=s;save();refresh()
+    if s=='승인':
+        # Advance to the first remaining work item after approval.
+        pending=[i for i in tree.get_children() if not any(x['status']=='승인' for x in records(i))]
+        if pending:
+            target=pending[0]
+            tree.selection_set(target)
+            tree.focus(target)
+            tree.see(target)
+            select()
 def export():
     if busy:return
     out=DATA/'Exports'/datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f');out.mkdir(parents=True)
