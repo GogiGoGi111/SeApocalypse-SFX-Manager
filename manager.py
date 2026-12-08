@@ -386,10 +386,10 @@ def refresh():
     stop_audio()
     for i,a in items.items():
         rr=records(i); s='승인' if any(r['status']=='승인' for r in rr) else rr[-1]['status'] if rr else '미생성'; tree.item(i,values=(i+' '+a['title'],s))
-    # Keep ungenerated first, pending next, approved last; preserve selection.
+    # Only approved items move down; generation does not change pending order.
     def order(i):
         rr=records(i)
-        return (2 if any(r['status']=='승인' for r in rr) else 1 if rr else 0, int(i))
+        return (1 if any(r['status']=='승인' for r in rr) else 0, int(i))
     for pos,i in enumerate(sorted(items,key=order)):
         if tree.index(i)!=pos: tree.move(i,'',pos)
     variants.delete(*variants.get_children())
