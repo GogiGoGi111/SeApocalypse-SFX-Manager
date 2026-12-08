@@ -351,6 +351,17 @@ if not state.get('combat_review_v1218'):
             state['hidden_items']=sorted(set(state.get('hidden_items',[]))|{i})
     state['combat_review_v1218']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat review v1.2.19.
+if not state.get('combat_review_v1219'):
+    corrections = {"146":[0.5,"Close-up empty shotgun trigger dry fire, two distinct short metallic firing-pin clicks from the trigger mechanism, click-click, isolated mechanical Foley."],"162":[0.5,"Young male action game damage voice, clenched teeth, one tightly restrained sharp 'ngh!' lasting a fraction of a second."],"163":[0.5,"Young male action game damage voice, closed lips, one abrupt compressed 'mph!' as he braces against a hit."],"164":[0.5,"Young male action game damage voice, clenched jaw, one clipped strained 'kh!' as he withstands impact."],"166":[0.7,"Close microphone human breathing, one controlled quiet inward breath through the nose before a precision shot, natural inhalation only."],"169":[0.7,"Third-person action game dodge roll Foley, one rapid forward shoulder tumble, a compact rolling body impact against ground and abrupt recovery, no footsteps."],"170":[0.5,"Realistic cinematic single bullet whizz past the microphone, brief sharp ballistic air whistle with a rapid falling pitch, isolated near miss, no gunshot."],"171":[1,"Quiet low electronic energy charge, smooth continuous fine electrical hum with subtle rapid modulation, stable pitch, no clicks or mechanical movement."],"172":[0.5,"Exactly one isolated narrow laser beam discharge, one short clean focused electronic pew pulse followed by silence."]}
+    for i,(d,p) in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=d,influence=.7,loop=False)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['combat_review_v1219']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
