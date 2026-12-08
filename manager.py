@@ -313,6 +313,28 @@ if not state.get('impact_presets_v1216'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['impact_presets_v1216']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat review v1.2.17; retain all existing recordings, including old 171 siren takes.
+if not state.get('combat_review_v1217'):
+    corrections = {"139":[0.5,"A dense piece of raw meat pierced sharply by a small hard object, one punchy wet fup, thick fleshy resistance, immediate cutoff."],"140":[0.7,"Loud close-up hard pebble striking a dry concrete slab at speed, one distinct solid tok with a tiny gritty crack, dry isolated Foley."],"144":[0.8,"Fast snappy shotgun pump mechanical Foley, bright chunky chack-chack, two closely spaced crisp metallic stops, dry isolated action sound."],"146":[0.5,"Two loud distinct dry metallic mechanical ticks, tick-tick, sharp attack, short gap, immediate silence."],"160":[0.6,"One shoe stepping into a very shallow puddle outdoors, crisp small chlap and scattered droplets, dry close recording without echo."],"162":[0.5,"Young male game character, one extremely short stylized uhk pain grunt, abrupt cutoff, no prolonged groan."],"163":[0.5,"Young male game character, one clipped agh pain grunt, abrupt cutoff."],"164":[0.5,"Young male game character, one tiny ik pain grunt, abrupt cutoff."],"166":[0.5,"One brief restrained unvoiced male hff exhalation during effort, close dry breath Foley."],"167":[0.5,"One short soft unvoiced male shh exhalation, close dry breath Foley."],"168":[0.5,"One clipped unvoiced male hh breath of effort, close dry Foley."],"169":[0.7,"Fast body tumble Foley, quick cloth swish, uneven soft ground thump, then a brief lighter scuff, abrupt stop."],"170":[0.5,"A tiny fast object zipping past the ear, isolated sharp airy fzip with immediate fade, only the passing air sound."],"171":[1,"Small focused electronic zzzzz warning buzz, fine rapid electric vibration, restrained steady tone, dry isolated sci-fi cue."],"172":[0.8,"Single crisp sci-fi energy pulse, bright descending pyoong electronic chirp, quick clean decay."]}
+    for i,(d,p) in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=d,influence=.7,loop=False)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    # Preserve old targeting recordings in a separate held item, without copying or deleting audio.
+    if '173' not in items and '173' not in state.get('hidden_items',[]) and not any(x.get('id')=='173' for x in state['records']):
+        old=[x for x in state['records'] if x.get('id')=='171' and x.get('status')!='승인' and x.get('file') and (BASE/x['file']).is_file()]
+        if old:
+            a=dict(old[-1]['settings'],id='173',title='안드로이드 사이렌 (보관)',name='Android_Siren',reuse='별도 보관, 적용 조건 미확정')
+            items['173']=a
+            state.setdefault('custom_items',{})['173']=a
+            for x in old:
+                x['id']='173'
+                x['settings']=dict(x['settings'],id='173',title=a['title'],name=a['name'],reuse=a['reuse'])
+                x['status']='보류'
+    state['combat_review_v1217']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
