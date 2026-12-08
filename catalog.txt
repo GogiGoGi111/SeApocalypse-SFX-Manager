@@ -67,7 +67,7 @@
 163|플레이어 피격 소리 2|Player|Male_Hurt_V2|0.7|0|Young adult male, one short natural involuntary pain grunt, restrained, variation 2, no words, screaming, impact or music.|플레이어 피격, 3종 무작위
 164|플레이어 피격 소리 3|Player|Male_Hurt_V3|0.7|0|Young adult male, one short natural involuntary pain grunt, restrained, variation 3, no words, screaming, impact or music.|플레이어 피격, 3종 무작위
 165|스태미나 고갈 헉헉 호흡|Player|Male_Exhausted|3|0|Young adult male breathing hard from exhaustion, clearly audible natural panting, no words, screaming, footsteps or music.|스태미나 고갈 상태, 반복 조건 미확정
-166|공격 힘주는 숨소리 1|Player|Male_Exertion_V1|0.5|0|Young adult male, one short forceful breath expelled through nose or mouth during exertion, variation 1. Breath only, no shout, voiced grunt, words or impact.|공격 동작, 3종 무작위
+166|집중하는 숨소리|Player|Male_Exertion_V1|3|0|One continuous inward breath through the open mouth before aiming, then a silent hold.|입으로 단일 들숨, 최대 3초
 167|공격 힘주는 숨소리 2|Player|Male_Exertion_V2|0.5|0|Young adult male, one short forceful breath expelled through nose or mouth during exertion, variation 2. Breath only, no shout, voiced grunt, words or impact.|공격 동작, 3종 무작위
 168|공격 힘주는 숨소리 3|Player|Male_Exertion_V3|0.5|0|Young adult male, one short forceful breath expelled through nose or mouth during exertion, variation 3. Breath only, no shout, voiced grunt, words or impact.|공격 동작, 3종 무작위
 169|플레이어 구르기|Player|Player_Roll|1|0|One quick body roll Foley, clothing rustle and soft ground contact, compact movement, no voice or music.|구르기 동작
