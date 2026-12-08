@@ -400,6 +400,17 @@ if not state.get('combat_review_v1221'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['combat_review_v1221']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Combat review v1.2.22.
+if not state.get('combat_review_v1222'):
+    corrections = {"162":[0.5,"Young adult male action game protagonist, natural mid-low voice. One percussive spoken syllable 'UK!' in a firm clipped staccato delivery, 0.12 seconds, then silence. No moaning, groaning, sighing or trailing breath."],"163":[0.5,"Young adult male action game protagonist, natural mid-low voice. One percussive closed-mouth syllable 'MP!' in a firm clipped staccato delivery, 0.12 seconds, then silence. No moaning, groaning, sighing or trailing breath."],"164":[0.5,"Young adult male action game protagonist, natural mid-low voice. One percussive spoken syllable 'KUK!' in a firm clipped staccato delivery, 0.12 seconds, then silence. No moaning, groaning, sighing or trailing breath."],"166":[3,"Close microphone recording of a man taking one deep deliberate breath IN through his open mouth before aiming. Continuous inward airflow through parted lips, filling lungs, then silence. No exhale, nose breathing, voice or other sound."],"169":[1.2,"Live Foley recording of a clothed person performing one forward shoulder roll on a floor. Jacket and trousers brush the floor as the shoulder, back and hips sweep across it in one continuous motion. Soft padded human body contact and close fabric friction. No walking, footsteps, stones or voice."]}
+    for i,(d,p) in corrections.items():
+        if i not in items or any(x.get('id')==i and x.get('status')=='승인' for x in state['records']): continue
+        e=dict(prompt=p,duration=d,influence=.7,loop=False)
+        items[i].update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    state['combat_review_v1222']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
