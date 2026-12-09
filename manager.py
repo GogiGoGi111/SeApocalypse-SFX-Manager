@@ -423,6 +423,81 @@ if not state.get('combat_review_v1223'):
         if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
     state['combat_review_v1223']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v1.2.24: approved ground-combat candidate list; IDs allocated after legacy migrations.
+GROUND_COMBAT_ROWS = [["2~4","단검 강공격 베기","Dagger_Heavy_Slash",0.5,"One quick light short blade cutting through air, crisp directional swish, no impact.","각 타격 개별 재생"],
+    ["9","360도 회전 베기","Spin_Slash",0.8,"One broad circular heavy blade air sweep, continuous arc with a clean stop, no impact.","회전 모션 0.8초"],
+    ["12","해머 강공격 들어올리기","Hammer_Lift",0.7,"Heavy hammer rising in a compact upward arc, low weighted air displacement, no impact.","들어올리기 모션"],
+    ["13,76","타격 생체 적중","Blunt_Flesh",0.5,"Single dense blunt body impact, deep soft thump with restrained damp tissue texture, no voice.","해머 및 로봇 박치기 생체"],
+    ["14,77","타격 금속 적중","Blunt_Metal",0.5,"Single heavy blunt strike against rigid steel, compact low clang, short metallic decay.","해머 및 로봇 박치기 금속"],
+    ["15","찌르기 생체 적중","Pierce_Flesh",0.5,"One compact narrow puncture into dense damp tissue, short fibrous resistance, immediate stop.","찌르기 Hit"],
+    ["16","찌르기 금속 적중","Pierce_Metal",0.5,"One focused sharp metal point striking steel, tight high tick and brief metallic ring.","찌르기 Hit"],
+    ["17,51","베기 생체 적중","Slash_Flesh",0.5,"One clean short slicing contact through dense wet fibrous tissue, crisp cut and compact soft impact.","베기 및 좀비 할퀴기 Hit"],
+    ["18","베기 금속 적중","Slash_Metal",0.5,"One angled blade strike across rigid metal, bright short scrape and clang, no prolonged grinding.","베기 Hit"],
+    ["19~20","약점·매우 약한 상성 강조","Weakness_Accent",0.5,"One sharp compact punchy impact accent, tight low-mid transient with bright attack, no water or musical cue.","일반 적중음과 조합, 상성 Variation"],
+    ["21~22","저항 상성 적중","Resistance_Impact",0.5,"One muted hard deflected impact, dull short knock and restrained rebound tick, no long ring.","강한 저항은 Variation"],
+    ["23","그로기 추가 피해 1","Groggy_Bonus_V1",0.5,"One isolated compact nonmetallic impact accent, dense low punch, audible event 0.15 to 0.25 seconds, then silence. No chime or parry ring.","일반 적중에 중첩, 실재생 0.15~0.25초, 3종 Variation"],
+    ["23","그로기 추가 피해 2","Groggy_Bonus_V2",0.5,"One isolated compact nonmetallic impact accent, short compressed mid-low knock, audible event 0.15 to 0.25 seconds, then silence. No chime or parry ring.","일반 적중에 중첩, 실재생 0.15~0.25초, 3종 Variation"],
+    ["23","그로기 추가 피해 3","Groggy_Bonus_V3",0.5,"One isolated compact nonmetallic impact accent, tight dry low thud, audible event 0.15 to 0.25 seconds, then silence. No chime or parry ring.","일반 적중에 중첩, 실재생 0.15~0.25초, 3종 Variation"],
+    ["25,29","생체 공격 막기","Guard_Flesh",0.5,"One muted heavy padded body strike stopped abruptly by a held guard, 0.15 to 0.25 seconds of contact, no voice.","일반 막기 및 생체 패링 충돌 레이어"],
+    ["26,30","금속 공격 막기","Guard_Metal",0.5,"One damped heavy metallic guard collision, compact 0.15 to 0.25 second contact, no bright victory ring.","일반 막기 및 금속 패링 충돌 레이어"],
+    ["27","투사체 막기","Guard_Projectile",0.5,"One small fast projectile stopped against a rigid guard, sharp compact knock with muted deflection, 0.15 to 0.25 seconds.","투사체 막기"],
+    ["28","패링 성공 공통음 1","Parry_Success_V1",0.6,"One decisive sharp metal clash with a clear resonant tail, bright centered clang, total audible 0.4 to 0.6 seconds, no melody or impact sequence.","패링 성공 공통음+재질별 충돌, 3종 Variation"],
+    ["28","패링 성공 공통음 2","Parry_Success_V2",0.6,"One decisive sharp metal clash with a clear resonant tail, slightly lower steel ring, total audible 0.4 to 0.6 seconds, no melody or impact sequence.","패링 성공 공통음+재질별 충돌, 3종 Variation"],
+    ["28","패링 성공 공통음 3","Parry_Success_V3",0.6,"One decisive sharp metal clash with a clear resonant tail, crisp high steel overtone, total audible 0.4 to 0.6 seconds, no melody or impact sequence.","패링 성공 공통음+재질별 충돌, 3종 Variation"],
+    ["31","패링 실패","Parry_Fail",0.5,"One compact off-balance defensive impact, dull interrupted clank, audible 0.2 to 0.4 seconds, no success ring.","패링 실패"],
+    ["32","가드 브레이크","Guard_Break",0.5,"One heavy guard collision followed by a short collapsing rattle, 0.3 to 0.5 seconds, no voice.","가드 브레이크"],
+    ["42","플레이어 사망","Player_Death",1,"One short restrained adult male final strained breath and fading throat sound, no scream, no body impact.","162~164와 동일 인물 녹음 원본 필요"],
+    ["44","파손 무기 사용 실패","Broken_Weapon_Fail",0.5,"One short dry loose handle clack on attempted movement, immediate stop, no new break or attack impact.","파손된 무기 사용 실패"],
+    ["45","좀비 대기 울음","Kelp_Zombie_Idle",1.5,"Low mutated human throat rumble, irregular damp airway resonance with subtle wet kelp fiber movement, restrained single call, no words.","동일 개체 발성 원본"],
+    ["46~47","좀비 발걸음","Kelp_Zombie_Step",0.6,"One weighted humanoid foot contact on concrete with subtle damp kelp fiber friction, no puddle splash or voice.","일반 2.2m/s 및 추적 Variation"],
+    ["48","좀비 플레이어 발견","Kelp_Zombie_Alert",0.8,"One abrupt alert call from a low mutated human throat, damp rough resonance, sharply rising attention, no words.","동일 개체 발성 원본"],
+    ["49","좀비 할퀴기 전조","Kelp_Zombie_Claw_Tell",0.5,"One brief tense low mutated human growl with faint damp kelp tension, sharp cutoff at half a second, no swing or impact.","전조 0.5초, 취소 시 중단"],
+    ["50","좀비 할퀴기 휘두르기","Kelp_Zombie_Claw_Swing",0.5,"One fast narrow sweep of taut wet kelp fibers through air, crisp flexible swish, no voice or hit.","공격 실행"],
+    ["52","좀비 물기 전조","Kelp_Zombie_Bite_Tell",0.8,"One low rough mutated human throat growl with damp airway resonance, sustained tense rise ending at 0.8 seconds, no bite or impact.","전조 0.8초, 취소 시 중단"],
+    ["53","좀비 턱 움직임","Kelp_Zombie_Jaw",0.5,"One short heavy jaw closing movement with damp fibrous joint tension and compact organic click, no voice or bite impact.","턱 모션"],
+    ["54,58","좀비 물기 적중","Kelp_Zombie_Bite_Hit",0.5,"One strong compact jaw compression into damp fibrous tissue, dense moist crunch, no vocal or repeated bites.","일반 물기 및 잡기 후 단일 물기"],
+    ["55","좀비 도약 잡기 준비 울음","Kelp_Zombie_Leap_Tell",0.8,"One forceful sustained low mutated human throat call as body crouches, damp resonance and tightening kelp fibers, ends at 0.8 seconds, no landing.","전조 0.8초, 취소 시 중단"],
+    ["56","좀비 도약","Kelp_Zombie_Leap",0.8,"One forceful bodily push off the ground, short damp fibrous swish and air displacement, no landing or vocal.","공중 0.8초, 높이 2.5m"],
+    ["57","좀비 잡기 성공","Kelp_Zombie_Grab",0.5,"One compact forceful body grab with damp kelp fibers tightening around clothing, no bite or voice.","성공 후 1.5초 구속"],
+    ["59","좀비 도약 실패 착지","Kelp_Zombie_Fall",1,"One heavy humanoid landing followed by a short uneven body tumble, damp fibrous contact on firm ground, no voice.","실패 후 그로기 2초"],
+    ["61","좀비 그로기 발생","Kelp_Zombie_Stagger_In",0.6,"One interrupted low mutated human throat rasp with a brief loss of tension, damp resonant texture, no impact.","그로기 시작, 2초"],
+    ["62","좀비 그로기 종료","Kelp_Zombie_Stagger_Out",0.6,"One short recovering rough inward throat sound from the same mutated human creature, damp resonance, no words.","그로기 종료"],
+    ["63","좀비 사망","Kelp_Zombie_Death",1.2,"One low mutated human throat rumble weakening into silence with slack damp fibrous movement, no body impact.","사망 발성"],
+    ["64","좀비 시체 지면 충돌","Kelp_Zombie_Body_Fall",0.8,"One heavy humanoid body collapsing onto concrete, damp kelp fibers slumping, compact soft thud, no voice.","사망 지면 접촉"],
+    ["66,86","시체 침몰","Body_Sink",1.2,"One submerged heavy body slowly slipping beneath the water surface, compact displacement and a few small bubbles, no initial large splash.","수면 추락과 분리, 좀비/로봇 공용 후보"],
+    ["67","로봇 대기 기계 구동음","Quad_Robot_Idle",2,"Quiet continuous four-legged robot servo idle hum, restrained electric motor and subtle mechanical vibration, seamless loop, no voice.","대기 루프"],
+    ["68,75","로봇 4족 보행","Quad_Robot_Step",0.5,"One isolated weighted metallic robotic foot contacting concrete with a short servo joint movement, no human footsteps or voice.","4족 접촉마다 재생, 돌진 Variation"],
+    ["69","로봇 플레이어 발견","Quad_Robot_Alert",0.5,"One compact dry electronic detection cue with a restrained mechanical relay click, no voice or alarm loop.","발견 시"],
+    ["70","로봇 권총 조준 준비음","Quad_Robot_Aim",1.2,"One measured electric servo repositioning and locking sequence, smooth focused motor motion ending in a short mechanical stop, no firing.","조준 1.2초, 취소 시 중단"],
+    ["74","로봇 박치기 준비 모터음","Quad_Robot_Charge",0.8,"One rising electric motor torque sound as four robotic legs brace, compact mechanical tension, no footsteps or collision.","전조 0.8초, 취소 시 중단"],
+    ["78","로봇 박치기 실패 넘어짐","Quad_Robot_Tumble",1,"One heavy quadruped metal frame losing balance and tumbling onto ground, short asymmetric mechanical clatter, no wall hit.","실패 회복 2초 또는 그로기 2.5초"],
+    ["79","로봇 박치기 벽 충돌","Quad_Robot_Wall_Hit",0.7,"One heavy steel chassis striking rigid concrete, blunt mineral impact and compact metal resonance, no tumble.","벽 충돌"],
+    ["81","로봇 그로기 발생","Quad_Robot_Stagger_In",0.6,"One brief servo power interruption and mechanical instability, short uneven motor stutter, no impact.","그로기 2.5초"],
+    ["82","로봇 그로기 종료","Quad_Robot_Stagger_Out",0.6,"One short electric servo restart and stabilization sound, clean mechanical recovery, no voice.","그로기 종료"],
+    ["83","로봇 사망 및 구동 정지","Quad_Robot_Shutdown",1,"One electric motor power-down with falling mechanical vibration and final relay stop, no body impact.","사망 구동 정지"],
+    ["84","로봇 시체 지면 충돌","Quad_Robot_Body_Fall",0.8,"One heavy steel quadruped frame collapsing as legs fold, compact metallic ground collision, no motor or voice.","시체 지면 접촉"]]
+if not state.get('ground_combat_v1224'):
+    occupied=set(items)|set(state.get('custom_items',{}))|set(state.get('hidden_items',[]))|{r['id'] for r in state['records']}
+    custom=state.setdefault('custom_items',{})
+    mapping={}
+    for event,label,name,duration,description,usage in GROUND_COMBAT_ROWS:
+        existing=next((i for i,a in items.items() if a.get('name')==name),None)
+        if existing is not None:
+            mapping[name]=existing
+            continue
+        i=next(str(n) for n in range(175,1000) if str(n) not in occupied)
+        occupied.add(i)
+        folder='Zombie' if name.startswith('Kelp_Zombie') else 'Robot' if name.startswith('Quad_Robot') else 'Combat'
+        a=dict(id=i,title=label,folder=folder,name=name,duration=duration,loop=name=='Quad_Robot_Idle',prompt=description,reuse='지상 전투 임시 '+event+' / '+usage,influence=.5)
+        items[i]=a
+        custom[i]=a.copy()
+        mapping[name]=i
+    state['ground_combat_v1224']=mapping
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# Voice identity is not guaranteed by independent SFX API calls.
+LOCAL_FIRST.update(i for i,a in items.items() if a.get('name') in {'Player_Death','Kelp_Zombie_Idle','Kelp_Zombie_Alert','Kelp_Zombie_Claw_Tell','Kelp_Zombie_Bite_Tell','Kelp_Zombie_Leap_Tell','Kelp_Zombie_Stagger_In','Kelp_Zombie_Stagger_Out','Kelp_Zombie_Death'})
+# Do not automatically spend credits on the new review queue.
+GROUND_REVIEW_IDS=set(state.get('ground_combat_v1224',{}).values())
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -470,7 +545,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.24'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
@@ -534,7 +609,7 @@ def generate(mode):
     if busy:return
     try:
         edit(); k=key.get().strip(); price=float(rate.get()); assert k.startswith('sk_') and price>=0,'sk_로 시작하는 실제 API 키와 요율 확인'
-        targets=[a.copy() for i,a in items.items() if not records(i) and i not in LOCAL_FIRST] if mode=='batch' else [items[current].copy()]
+        targets=[a.copy() for i,a in items.items() if not records(i) and i not in LOCAL_FIRST and i not in GROUND_REVIEW_IDS] if mode=='batch' else [items[current].copy()]
         if mode=='single' and records(current): raise ValueError('이미 기록이 있습니다. 재생성 버튼을 사용하세요.')
         if not targets:return
         if any(a['id'] in LOCAL_FIRST for a in targets):
@@ -826,7 +901,9 @@ def handoff_tick():
                         gh('--method','PUT',prefix+name,'--input','-',input_data=json.dumps(body).encode())
                     approved=json.loads(base64.b64decode(get('AudioManifest.json')['content']))
                     expected=sorted((x['id'],x['name']) for x in approved['files'])
-                    if sorted((i,pathlib.Path(p).name) for i,p in snapshot)!=expected: raise ValueError('승인 목록 불일치')
+                    actual={(i,pathlib.Path(p).name) for i,p in snapshot}
+                    if not set(expected).issubset(actual): raise ValueError('기존 원격 승인 목록 누락 — 보호를 위해 전달 중단')
+                    if len(actual)!=len(snapshot) or len({name for _,name in actual})!=len(actual): raise ValueError('승인 파일명 중복')
                     project=pathlib.Path.home()/'SeApocalypse'
                     if not all((project/x).is_dir() for x in ('Assets','Packages','ProjectSettings')): raise ValueError('Unity 경로 확인 필요')
                     dest=project/'SFX_Inbox';dest.mkdir(exist_ok=True)
@@ -853,6 +930,9 @@ def handoff_tick():
                     instructions=base64.b64decode(get('AudioImplementation.md')['content'])
                     payload=json.dumps(dict(schema=1,files=entries),ensure_ascii=False,indent=2).encode()
                     if previous is None or base64.b64decode(previous['content'])!=payload: put('approved.json',payload,previous)
+                    manifest_old=get('AudioManifest.json')
+                    if base64.b64decode(manifest_old['content'])!=payload: put('AudioManifest.json',payload,manifest_old)
+                    if base64.b64decode(get('AudioManifest.json')['content'])!=payload: raise ValueError('manifest 검증 실패')
                     if base64.b64decode(get('approved.json')['content'])!=payload: raise ValueError('목록 검증 실패')
                     for name,data in [('AudioImplementation.md',instructions),('AudioManifest.json',payload)]:
                         target=dest/name;tmp=target.with_suffix('.tmp');tmp.write_bytes(data);os.replace(tmp,target)
