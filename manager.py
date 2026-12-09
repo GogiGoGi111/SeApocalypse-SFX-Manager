@@ -576,6 +576,141 @@ if not state.get('prompt_review_v1225'):
         if i in state.get('custom_items',{}): state['custom_items'][i]['prompt']=p
     state['prompt_review_v1225']=True
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
+# v1.2.26: local approval-aware combat revision. Original files are never renamed.
+GROUND_PROMPTS_V1226 = {
+  "Dagger_Heavy_Slash": "Three very short light blade air cuts in rapid succession: shak-shak-shak, each a distinct thin dry zip with a tiny silent separation. All three within 0.6 seconds. No contact, no heavy whoosh.",
+  "Spin_Slash": "One light wooden axe sweeping a full circle in a compact stylized voxel-game attack. Soft thin airy shaa, even motion, modest force, no cinematic bass or heavy wind.",
+  "Hammer_Lift": "One wooden-handled hammer already embedded in packed earth being pulled free. Short dry soil suction, gritty release and a few small grains dropping, no fresh strike or swing.",
+  "Blunt_Flesh": "One firm arcade melee body hit, a short low punch and soft dense tissue contact together, crisp and compact, no long bass.",
+  "Blunt_Metal": "One blunt tool hitting a small steel chassis, a solid tok with a short low metallic clink, no huge gong or ringing.",
+  "Pierce_Flesh": "Two quick soft punctures into dense flesh, distinct muffled puk-puk with tiny wet entry clicks and short separation, no ripping or withdrawal.",
+  "Pierce_Metal": "One pointed weapon tip tapping rigid metal, sharp tik with a small hard resonance, no long scrape.",
+  "Slash_Flesh": "One fast audible SHAK slice through taut damp fibers, sharp thin blade edge cutting sound first and a very brief soft tissue tail, no heavy thud.",
+  "Slash_Metal": "One quick blade-edge contact across metal, sharp shik followed by a short bright tick, no grinding.",
+  "Weakness_Accent": "One satisfying critical melee accent: tight bright crack and compact low body punch at the same instant, immediate stop, not a musical cue.",
+  "Resistance_Impact": "One weapon deflected off resistant material, short dull tuk with a tiny springy rebound, no long ring.",
+  "Groggy_Bonus_V1": "One decisive critical riposte impact sweetener: sharp piercing crack fused with a powerful dense low-mid slam, short wet crunch accent, 0.18 seconds, no second hit or ring.",
+  "Groggy_Bonus_V2": "One decisive critical riposte impact sweetener: crisp hard entry crack fused with a thick punch and brief fibrous crunch, 0.20 seconds, no second hit or ring.",
+  "Groggy_Bonus_V3": "One decisive critical riposte impact sweetener: bright blade-entry snap and compact bass-heavy body impact at once, 0.22 seconds, no second hit or ring.",
+  "Guard_Flesh": "One braced guard receiving a soft-body strike, compact padded tok, slightly hard edge, 0.2 seconds, no success chime.",
+  "Guard_Metal": "One braced guard receiving a metal strike, dry clonk with choked resonance, 0.2 seconds, no success chime.",
+  "Guard_Projectile": "One tiny fast contact stopped by a guard, crisp tick and short muted knock, 0.2 seconds, no outgoing whistle.",
+  "Parry_Success_V1": "One exceptionally clear satisfying perfect deflect cue: bright instantaneous steel CHING, tiny hard attack and clean high metallic resonance fading in 0.5 seconds. No bass boom or melody.",
+  "Parry_Success_V2": "One exceptionally clear satisfying perfect deflect cue: crisp steel KLANG with a bright narrow ringing overtone fading in 0.5 seconds, no bass boom or melody.",
+  "Parry_Success_V3": "One exceptionally clear satisfying perfect deflect cue: sharp sparkling steel TING with a firm contact edge and clean resonance fading in 0.5 seconds, no bass boom or melody.",
+  "Parry_Fail": "One failed guard contact: short off-center dull clack and interrupted scrape, 0.3 seconds, no bright success ring.",
+  "Guard_Break": "One guard forced out of position, compact heavy knock and two small loose hardware clicks, 0.4 seconds, no scream.",
+  "Player_Death": "One brief final exertion sound from the same established male performer, a clipped weakening throat release ending cleanly, no drawn-out moan or impact.",
+  "Broken_Weapon_Fail": "One loose broken wooden handle shifting once, dry hollow tuk and small rattle, no fresh break.",
+  "Kelp_Zombie_Idle": "One short stylized low humanoid zombie groan, rounded nasal-throaty vowel, coarse but simple game-like character, slight damp resonance, no monstrous roar.",
+  "Kelp_Zombie_Step": "One heavy humanoid foot planting on concrete, soft flat slap with a tiny damp fiber peel, no puddle or vocal.",
+  "Kelp_Zombie_Alert": "One short distinct stylized zombie recognition groan, low rounded hoarse open vowel with a small upward inflection, simple voxel-game creature character, no scream or human words.",
+  "Kelp_Zombie_Claw_Tell": "One low compact humanoid creature growl tightening into a short sharp rasp, 0.5 seconds, no attack or contact.",
+  "Kelp_Zombie_Claw_Swing": "One rapid rake of several hard fingernails through air, thin sharp scratchy SHRAK with a tiny nail-edge rasp, no cloth swish or target hit.",
+  "Kelp_Zombie_Bite_Tell": "One low rough humanoid creature warning growl rising for 0.8 seconds, no bite contact.",
+  "Kelp_Zombie_Jaw": "One jaw snapping shut, small dry tooth clack and a short damp hinge movement, no chewing.",
+  "Kelp_Zombie_Bite_Hit": "One forceful bite tearing a mouthful of tough damp flesh free, sharp KRAJAK fibrous rip with compact wet crunch, one bite only, no chewing or vocal.",
+  "Kelp_Zombie_Leap_Tell": "One excited aggressive dog-like growl, continuous low vibrating krrrrrrrr throat rattle, tense and eager for 0.8 seconds, no bark, no howl, no impact.",
+  "Kelp_Zombie_Leap": "One short powerful push-off from the ground, compact foot release and light ascending air swish, no landing.",
+  "Kelp_Zombie_Grab": "One sudden body grab, brief clothing compression and wet fiber tightening, short stop, no bite.",
+  "Kelp_Zombie_Fall": "One heavy humanoid landing on firm ground followed immediately by one small dry bone-like crack, tok, then a short body settling thud, no repeated fractures or scream.",
+  "Kelp_Zombie_Stagger_In": "One short interrupted zombie throat groan losing force abruptly, restrained low rasp, no impact.",
+  "Kelp_Zombie_Stagger_Out": "One short recovering zombie groan, low rough vowel regaining pressure, then silence, no retching.",
+  "Kelp_Zombie_Death": "One short weakening stylized zombie groan falling into silence, no body drop.",
+  "Kelp_Zombie_Body_Fall": "One limp heavy body dropping on concrete, compact low thud and brief damp fiber settling, no vocal.",
+  "Body_Sink": "One floating body slipping beneath the water, small suction-like water displacement and a few bubbles, no entry splash.",
+  "Quad_Robot_Idle": "Quiet stylized game robot idle mechanism, soft small electric wiiing with two restrained intermittent metal clicks, chlk chlk, low and unobtrusive, seamless loop, no industrial roar.",
+  "Quad_Robot_Step": "One small robotic paw contact, quiet compact metal tik with a tiny servo whirr, no heavy industrial stomp or long ring.",
+  "Quad_Robot_Alert": "One short soft game robot detection chirp, clear two-note-like electronic blip and tiny relay click, no alarm or loud buzz.",
+  "Quad_Robot_Aim": "One quiet small servo aligning a mechanism, gentle wiiing then one precise click at 1.2 seconds, no industrial noise.",
+  "Quad_Robot_Charge": "One compact game robot charge cue, soft motor pitch rising over 0.8 seconds with a tiny lock click, no engine roar or footsteps.",
+  "Quad_Robot_Tumble": "One small four-legged robot stumbling, two light mechanical clicks and a compact metal body thud, no huge crash.",
+  "Quad_Robot_Wall_Hit": "One small steel chassis contacting concrete, short solid tok and muted metal clink, no explosion or long debris.",
+  "Quad_Robot_Stagger_In": "One small game robot briefly losing balance, soft descending servo chirp and one interrupted click, no harsh distortion.",
+  "Quad_Robot_Stagger_Out": "One small game robot recovering, gentle rising servo chirp and a tidy lock click, no alarm.",
+  "Quad_Robot_Shutdown": "One small electric mechanism powering down, soft falling wiiing and a final quiet tick, no industrial motor roar.",
+  "Quad_Robot_Body_Fall": "One small quadruped robot folding down, two compact joint clicks and a short muted metal body thud, no long crash."
+}
+LEGACY_PROMPTS_V1226 = {
+  "146": "Two short distinct dry metallic trigger clicks, tik-tik, with a brief gap. Close compact game Foley, no firing, no switch-like plastic sound.",
+  "160": "One natural shoe step in a thin puddle, sharp chalpak wet sole contact followed by tiny droplets, no mechanical whine.",
+  "162": "One clipped Korean 윽 from the established male performer, a firm abrupt effort syllable, 0.15 seconds, no moan or trailing breath.",
+  "163": "One clipped Korean 읍 from the same established male performer, tightly closed lips and sudden effort, 0.15 seconds, no moan or trailing breath.",
+  "164": "One clipped Korean 큭 from the same established male performer, short clenched throat effort, 0.15 seconds, no moan or trailing breath.",
+  "166": "One deep audible inward mouth breath, broad warm open-throat HOOOO air texture, low soft breath noise with no tonal whistle. Draw air IN continuously for about two seconds, then hold silently. No exhale, no voiced vowel, no wind whistle.",
+  "169": "Start of one quick human dodge roll on firm ground: clothed shoulder meets floor with a soft compact body thump and short jacket friction, then stop. No footstep, no landing recovery.",
+  "170": "One narrow fast projectile flyby, brief sharp phew with falling pitch, no shot or impact.",
+  "171": "One soft low zzz electronic aiming tone, steady narrow oscillator with subtle rapid modulation, no motor or firing.",
+  "172": "One short thin pitched electronic pew, instantaneous attack and steep downward pitch sweep into silence, no friction or charge."
+}
+def combat_review_save():
+    tmp=STATE.with_suffix('.tmp')
+    tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8')
+    tmp.replace(STATE)
+
+def combat_new_item(name,title,folder,duration,prompt,reuse):
+    existing=next((i for i,a in items.items() if a.get('name')==name),None)
+    if existing is not None: return existing
+    occupied=set(items)|set(state.get('custom_items',{}))|set(state.get('hidden_items',[]))|{r['id'] for r in state['records']}
+    i=next(str(n) for n in range(227,1000) if str(n) not in occupied)
+    a=dict(id=i,title=title,folder=folder,name=name,duration=duration,loop=False,prompt=prompt,reuse=reuse,influence=.5)
+    items[i]=a
+    state.setdefault('custom_items',{})[i]=a.copy()
+    return i
+
+def combat_approved(i):
+    return [r for r in state['records'] if r.get('id')==i and r.get('status')=='승인' and r.get('file') and (BASE/r['file']).is_file()]
+
+def combat_transfer(r,target):
+    old=r['id']
+    a=items[target]
+    r['id']=target
+    r['settings']=dict(r['settings'],id=target,title=a['title'],name=a['name'],reuse=a['reuse'])
+    state.setdefault('approved_reassign_v1226',{})[pathlib.Path(r['file']).name]=[old,target]
+
+def combat_requested_moves():
+    mapping=state.get('ground_combat_v1224',{})
+    claw=mapping.get('Kelp_Zombie_Claw_Tell')
+    bite=mapping.get('Kelp_Zombie_Bite_Tell')
+    recover=mapping.get('Kelp_Zombie_Stagger_Out')
+    if not state.get('tell_swap_v1226') and claw in items and bite in items:
+        cr,br=combat_approved(claw),combat_approved(bite)
+        if len(cr)==1 and len(br)==1:
+            combat_transfer(cr[0],bite)
+            combat_transfer(br[0],claw)
+            state['tell_swap_v1226']=True
+    if not state.get('vomit_move_v1226') and recover in items:
+        rr=combat_approved(recover)
+        if len(rr)==1:
+            zid=combat_new_item('Kelp_Zombie_Ranged_Vomit','원거리 좀비 토하는 소리','Zombie',rr[0]['settings']['duration'],'One short forceful wet creature retch and expulsion.','원거리 좀비 토하기, 기존 승인 원본 재사용')
+            combat_transfer(rr[0],zid)
+            state['vomit_move_v1226']=zid
+    combat_review_save()
+
+combat_requested_moves()
+if not state.get('prompt_review_v1226'):
+    protected={r['id'] for r in state['records'] if r.get('status') in ('승인','보류')}
+    for i,a in list(items.items()):
+        name=a.get('name')
+        if i in protected or i in state.get('hidden_items',[]): continue
+        if name in {'Kelp_Zombie_Claw_Tell','Kelp_Zombie_Bite_Tell'}: continue
+        if name=='Kelp_Zombie_Stagger_Out' and not state.get('vomit_move_v1226'): continue
+        p=GROUND_PROMPTS_V1226.get(name,LEGACY_PROMPTS_V1226.get(i))
+        if p is None: continue
+        e=dict(prompt=p)
+        if name=='Dagger_Heavy_Slash': e.update(duration=.6,reuse='강공격 3연속 베기 전체 0.6초에 1회 재생, 적중음은 각 Hit 별도')
+        if name=='Hammer_Lift': e.update(reuse='해머 강공격, 땅에 박힌 해머를 뽑을 때')
+        if i=='169': e.update(title='플레이어 구르기 시작음',duration=.5,reuse='구르기 시작 어깨 접촉, 전체 모션 0.6초')
+        a.update(e)
+        state['edits'].setdefault(i,{}).update(e)
+        if i in state.get('custom_items',{}): state['custom_items'][i].update(e)
+    if '169' in items and '169' not in protected:
+        end_id=combat_new_item('Player_Roll_End','플레이어 구르기 도달음','Player',.5,'End of one fast human dodge roll: clothed hip and back finish contacting firm ground, a compact soft body thump and short trouser friction, then stop. No walking or extra roll.','구르기 도달 시 1회, 시작음과 전체 0.6초 동기화')
+        LOCAL_FIRST.add(end_id)
+    state['prompt_review_v1226']=True
+    combat_review_save()
+LOCAL_FIRST.update(i for i,a in items.items() if a.get('name')=='Player_Roll_End')
+GROUND_REVIEW_IDS.update(i for i,a in items.items() if a.get('name') in {'Player_Roll_End','Kelp_Zombie_Ranged_Vomit'})
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -623,7 +758,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.25'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.26'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
@@ -646,7 +781,7 @@ ttk.Button(bar,text='API 키 저장/변경',command=store_clicked).pack(side='le
 ttk.Button(bar,text='저장 키 삭제',command=delete_clicked).pack(side='left',padx=3)
 ttk.Label(bar,text='예상 초당 크레딧').pack(side='left',padx=5); ttk.Entry(bar,textvariable=rate,width=7).pack(side='left')
 main=ttk.Panedwindow(root,orient='horizontal'); main.pack(fill='both',expand=True,padx=12); left=ttk.Frame(main); right=ttk.Frame(main,padding=10); main.add(left,weight=1); main.add(right,weight=2)
-tree=ttk.Treeview(left,columns=('name','status'),show='headings',height=25); tree.heading('name',text='효과음'); tree.heading('status',text='상태'); tree.column('name',width=330); tree.column('status',width=85); tree.pack(fill='both',expand=True)
+tree=ttk.Treeview(left,columns=('name','status'),show='headings',height=25); tree.heading('name',text='효과음'); tree.heading('status',text='상태'); tree.column('name',width=330); tree.column('status',width=85); tree_scroll=ttk.Scrollbar(left,orient='vertical',command=tree.yview); tree.configure(yscrollcommand=tree_scroll.set); tree_scroll.pack(side='right',fill='y'); tree.pack(side='left',fill='both',expand=True)
 for i,a in items.items(): tree.insert('', 'end',iid=i,values=(i+' '+a['title'],'미생성'))
 ttk.Label(right,textvariable=title,font=('Segoe UI',16,'bold')).pack(anchor='w'); ttk.Label(right,textvariable=reuse,wraplength=580).pack(anchor='w',pady=5)
 prompt=tk.Text(right,height=7,wrap='word',font=('Segoe UI',11)); prompt.pack(fill='x')
@@ -980,7 +1115,9 @@ def handoff_tick():
                     approved=json.loads(base64.b64decode(get('AudioManifest.json')['content']))
                     expected=sorted((x['id'],x['name']) for x in approved['files'])
                     actual={(i,pathlib.Path(p).name) for i,p in snapshot}
-                    if not set(expected).issubset(actual): raise ValueError('기존 원격 승인 목록 누락 — 보호를 위해 전달 중단')
+                    reassign=state.get('approved_reassign_v1226',{})
+                    expected_safe={(reassign[name][1] if name in reassign and reassign[name][0]==i else i,name) for i,name in expected}
+                    if not expected_safe.issubset(actual): raise ValueError('기존 원격 승인 목록 누락 — 보호를 위해 전달 중단')
                     if len(actual)!=len(snapshot) or len({name for _,name in actual})!=len(actual): raise ValueError('승인 파일명 중복')
                     project=pathlib.Path.home()/'SeApocalypse'
                     if not all((project/x).is_dir() for x in ('Assets','Packages','ProjectSettings')): raise ValueError('Unity 경로 확인 필요')
