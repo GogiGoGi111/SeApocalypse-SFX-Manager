@@ -498,6 +498,84 @@ if not state.get('ground_combat_v1224'):
 LOCAL_FIRST.update(i for i,a in items.items() if a.get('name') in {'Player_Death','Kelp_Zombie_Idle','Kelp_Zombie_Alert','Kelp_Zombie_Claw_Tell','Kelp_Zombie_Bite_Tell','Kelp_Zombie_Leap_Tell','Kelp_Zombie_Stagger_In','Kelp_Zombie_Stagger_Out','Kelp_Zombie_Death'})
 # Do not automatically spend credits on the new review queue.
 GROUND_REVIEW_IDS=set(state.get('ground_combat_v1224',{}).values())
+# v1.2.25: reviewed source-specific prompts, protected by actual local records.
+GROUND_PROMPTS_V1225 = {
+  "Dagger_Heavy_Slash": "Close dry Foley of a short thin blade snapping sideways through still air. A narrow high-frequency zip with a tiny low air push at the start, one pass, dead stop. Air only.",
+  "Spin_Slash": "A broad heavy blade passing around the listener in one uninterrupted arc. Rising rush, broad low-mid air displacement at the middle, falling thin edge hiss, clean end. No contact.",
+  "Hammer_Lift": "A weighted hammer head accelerating upward from rest. Short low air push swelling into a tight midrange swish as the head rises. One lift, no strike.",
+  "Blunt_Flesh": "A padded mallet hitting a tightly packed damp leather sack once. Hard initial knock followed immediately by a dense chesty thump, rapidly damped. No cracking or voice.",
+  "Blunt_Metal": "A heavy hammer hitting a thick steel plate backed by solid mass. Low solid knock with a brief metallic overtone that dies quickly. One contact.",
+  "Pierce_Flesh": "A narrow point penetrating tightly stretched damp leather over dense soft material. Tiny sharp entry tick, short compressed fibrous resistance, abrupt end. No withdrawal.",
+  "Pierce_Metal": "A pointed steel tip meeting a rigid steel plate once. Pinpoint hard tick, brief high metallic vibration, immediate stop. No scraping.",
+  "Slash_Flesh": "A blade slicing across taut wet fibrous material in one stroke. Thin cutting transient immediately followed by a short dense wet tear. No swing, splash or voice.",
+  "Slash_Metal": "A steel blade striking a steel surface at a shallow angle. Bright edge contact followed by a very short abrasive skid and damped ring. One contact.",
+  "Weakness_Accent": "An isolated tightly compressed impact sweetener: very fast hard midrange crack over a rounded low punch, both simultaneous, immediate decay. No pitch melody or splash.",
+  "Resistance_Impact": "A hard strike glancing off dense resistant material. Muted compact knock followed by a small dry rebound click, no sustained resonance.",
+  "Groggy_Bonus_V1": "One short low-mid pressure knock, rounded attack with dense compressed body, 0.18 seconds then silence. No metal ring.",
+  "Groggy_Bonus_V2": "One short low-mid pressure knock, slightly firmer initial tap and dense compact body, 0.20 seconds then silence. No metal ring.",
+  "Groggy_Bonus_V3": "One short low-mid pressure knock, slightly deeper compact body and dry cutoff, 0.22 seconds then silence. No metal ring.",
+  "Guard_Flesh": "A heavy padded forearm striking a braced rigid guard once. Short broad thump with a restrained hard contact edge, damped within 0.2 seconds. No vocal.",
+  "Guard_Metal": "A thick steel bar meeting a firmly braced metal guard once. Heavy short clonk with immediately choked resonance, 0.2 seconds. No bright ringing.",
+  "Guard_Projectile": "One small fast hard object hitting a braced rigid plate. Pinpoint sharp tick followed by a compact muted knock, 0.2 seconds, no outgoing whistle.",
+  "Parry_Success_V1": "Two steel edges meeting at speed in one decisive clash. Immediate bright crack, clear centered steel resonance fading naturally within 0.5 seconds. No melody.",
+  "Parry_Success_V2": "Two steel edges meeting at speed in one decisive clash. Immediate bright crack with a slightly lower resonant steel body, decay within 0.5 seconds. No melody.",
+  "Parry_Success_V3": "Two steel edges meeting at speed in one decisive clash. Immediate bright crack with a slightly higher steel overtone, decay within 0.5 seconds. No melody.",
+  "Parry_Fail": "A glancing defensive collision that slips off the guard. Short dull metal knock and a tiny interrupted scrape, total 0.3 seconds, no clear ringing.",
+  "Guard_Break": "A heavy object forcing a braced guard backward. Deep blunt impact followed by a brief loose hardware rattle dropping in pitch, 0.4 seconds, no voice.",
+  "Player_Death": "One restrained final involuntary voiced breath from the established player performer, mid-low natural register, rapidly losing pressure and ending in silence. No scream or body fall.",
+  "Broken_Weapon_Fail": "A loose broken handle shifting under one attempted swing. One dry hollow mechanical clack and immediate stop. No fresh fracture.",
+  "Kelp_Zombie_Idle": "Single low human-derived creature throat sound at rest, uneven short vocal pulses with a damp constricted resonance, then silence. Close dry recording, no speech or other creature.",
+  "Kelp_Zombie_Step": "One heavy bare humanoid foot planting on firm concrete, dense sole slap and a tiny wet kelp-frond peel at release. No water splash, no sequence.",
+  "Kelp_Zombie_Alert": "One sudden human-derived creature alert bark, low constricted rough throat resonance opening abruptly into a short higher rasp, then hard stop. No words.",
+  "Kelp_Zombie_Claw_Tell": "One short human-derived creature growl tightening rapidly from a low damp throat rasp to a sharp clipped peak, exactly 0.5 seconds. No swing or hit.",
+  "Kelp_Zombie_Claw_Swing": "One wet flexible kelp bundle whipped rapidly sideways through air, narrow sharp swish with a faint elastic fiber snap, no contact or vocal.",
+  "Kelp_Zombie_Bite_Tell": "One human-derived creature growl rising slowly from a low constricted damp throat into a tense rough open resonance, 0.8 seconds, ends before bite. No contact.",
+  "Kelp_Zombie_Jaw": "One thick damp organic hinge closing, short elastic tissue creak followed by a small hard tooth click. No chewing or vocal.",
+  "Kelp_Zombie_Bite_Hit": "One jaw closing forcefully on a dense damp fibrous target, single compact crunch with muted body thud, no chewing or vocal.",
+  "Kelp_Zombie_Leap_Tell": "One sustained human-derived creature preparation call, low compressed throat pressure rising into a forceful rough open rasp over 0.8 seconds, hard stop at launch. No impact.",
+  "Kelp_Zombie_Leap": "One forceful two-foot push from firm ground, short weighted sole release and ascending damp flexible fabric-like swish. No landing.",
+  "Kelp_Zombie_Grab": "One heavy body making a sudden close grab, compact clothing compression and tight wet fibrous friction stopping abruptly. No bite.",
+  "Kelp_Zombie_Fall": "One heavy humanoid body landing badly on concrete: strong first body thud followed by one lower shoulder-hip contact and short damp fiber scuff. No footsteps.",
+  "Kelp_Zombie_Stagger_In": "One human-derived creature throat rasp cut off suddenly as breath pressure collapses, damp low resonance, no strike or body fall.",
+  "Kelp_Zombie_Stagger_Out": "One short recovering inward throat rasp from a low human-derived creature, pressure gradually returning, then stop. No speech or footsteps.",
+  "Kelp_Zombie_Death": "One low human-derived creature vocal pulse losing strength and breaking into a short fading rough breath, damp constricted resonance, no fall.",
+  "Kelp_Zombie_Body_Fall": "One heavy limp humanoid body dropping onto concrete, shoulder and torso contact in one compact deep thud with brief wet kelp-frond settling. No vocal.",
+  "Body_Sink": "One body already floating slipping below the water surface, small downward water displacement followed by a few isolated submerged bubbles, no entry splash.",
+  "Quad_Robot_Idle": "Continuous quiet brushless electric motor holding torque, low steady hum and fine servo vibration with no obvious pulses or changing pitch. Seamless dry loop.",
+  "Quad_Robot_Step": "One quadruped robotic foot planting on concrete: small servo adjustment, dense metal foot clack, very short chassis vibration. One contact only.",
+  "Quad_Robot_Alert": "One abrupt compact electronic detection chirp, short two-part tonal pulse with a crisp relay stop, no melody or alarm.",
+  "Quad_Robot_Aim": "One electric servo rotating a small mechanical assembly smoothly into alignment, steady rising motor pitch then precise locking click at 1.2 seconds. No gunshot.",
+  "Quad_Robot_Charge": "One electric drivetrain loading against resistance, low motor hum rising in torque and pitch over 0.8 seconds, clean cutoff before movement. No steps.",
+  "Quad_Robot_Tumble": "One heavy four-legged metal chassis losing balance and falling onto concrete, asymmetric joint clacks followed by a broad low metal body impact and short settling rattle. No wall.",
+  "Quad_Robot_Wall_Hit": "One heavy steel chassis hitting a solid concrete wall, simultaneous deep mineral knock and brief damped steel vibration, no tumble or debris sequence.",
+  "Quad_Robot_Stagger_In": "One electric servo abruptly losing power, motor pitch stutters downward twice then stops. Short dry mechanical interruption, no collision.",
+  "Quad_Robot_Stagger_Out": "One electric servo restarting from rest, brief rising motor whirr stabilizing into a clean steady tone then ending. No alarm.",
+  "Quad_Robot_Shutdown": "One electric drivetrain shutting down, smooth descending motor whirr ending in a small relay click and silence. No body drop.",
+  "Quad_Robot_Body_Fall": "One heavy quadruped metal chassis collapsing as joints fold, short paired joint clacks and one deep steel body contact with concrete, no motor or voice."
+}
+LEGACY_PROMPTS_V1225 = {
+  "146": "Close dry Foley of an unloaded mechanical trigger actuating twice: two separate crisp metal sear clicks with a short silent gap, no discharge or other mechanism.",
+  "160": "One shoe sole pressing into a very shallow puddle on hard pavement, immediate wet slap and a tiny scattering of droplets, then silence. No other step.",
+  "162": "One single abrupt unvoiced-to-voiced Korean 윽 (euk) effort burst from the established adult male performer, clenched jaw, about 0.15 seconds, hard cutoff. No trailing breath.",
+  "163": "One single abrupt closed-lip Korean 읍 (eup) effort burst from the established adult male performer, about 0.15 seconds, hard cutoff. No trailing breath.",
+  "164": "One single abrupt Korean 큭 (keuk) effort burst from the established adult male performer, restrained throat compression, about 0.15 seconds, hard cutoff. No trailing breath.",
+  "166": "One close dry recording of air drawn inward through an open mouth, a continuous broad airy intake swelling gently for about two seconds, followed by silent breath hold. No voiced sound or outgoing breath.",
+  "169": "One clothed adult performing one rapid shoulder roll on firm ground: shoulder contact, back pressure, hip contact in one connected 0.6-second movement. Short jacket and trouser friction follows the body, then silence. No footsteps.",
+  "170": "One fast projectile passing the listener once without contact, a narrow sharp air whistle with an immediate downward Doppler sweep, silence before and after. No discharge.",
+  "171": "One steady low electronic oscillator tone with fine rapid amplitude modulation, soft focused zzz texture, stable pitch for one second. No motor motion or firing.",
+  "172": "One pure electronic oscillator discharge, instant onset followed by a narrow rapidly descending pitched chirp, short exponential decay into silence. No broadband sweep, charging or repeat."
+}
+if not state.get('prompt_review_v1225'):
+    protected={r['id'] for r in state['records'] if r.get('status') in ('승인','보류')}
+    for i,a in items.items():
+        if i in protected or i in state.get('hidden_items',[]): continue
+        p=GROUND_PROMPTS_V1225.get(a.get('name'),LEGACY_PROMPTS_V1225.get(i))
+        if p is None: continue
+        a['prompt']=p
+        state['edits'].setdefault(i,{})['prompt']=p
+        if i in state.get('custom_items',{}): state['custom_items'][i]['prompt']=p
+    state['prompt_review_v1225']=True
+    tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -545,7 +623,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.24'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.25'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
