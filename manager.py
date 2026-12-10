@@ -927,6 +927,57 @@ def review28_apply():
     combat_review_save()
 
 review28_apply()
+# v1.2.29: preserve original required event slots, expose review counts.
+def review29_apply():
+    done=state.setdefault('review_v1229',{})
+    mapping=state.setdefault('ground_combat_v1224',{})
+    required_repair=[]
+    for event,label,name,duration,description,usage in GROUND_COMBAT_ROWS:
+        i=mapping.get(name)
+        if i in items: continue
+        # Explicitly hidden items remain hidden; report rather than override user choice.
+        if i in state.get('hidden_items',[]): continue
+        existing=next((j for j,a in items.items() if a.get('name')==name),None)
+        if existing is not None:
+            mapping[name]=existing
+            continue
+        j=combat_new_item(name,label,'Zombie' if name.startswith('Kelp_Zombie') else 'Robot' if name.startswith('Quad_Robot') else 'Combat',duration,GROUND_PROMPTS_V1227.get(name,description),'지상 전투 임시 '+event+' / '+usage)
+        mapping[name]=j
+        required_repair.append(j)
+    state['required_repair_v1229']=required_repair
+    def src(name): return mapping.get(name)
+    def change(key,name,prompt,**kw):
+        i=src(name)
+        if key in done or i not in items: return
+        if review27_protected(i): return
+        review27_update(i,dict(prompt=prompt,**kw))
+        done[key]=True
+    change('176','Spin_Slash','One single substantial weighted weapon swing through air: a deep rounded HWOONG, broad low-mid air displacement with a short clean acceleration and decay. Dry close Foley, no impact, no three-swing sequence.',reuse='회전 베기 휘두르기, 기존 0.8초 실행시간 유지')
+    change('177','Hammer_Lift','A heavy hammer head embedded in tightly packed dry soil is ripped free with force. Start with gritty stones and packed dirt dragging, then one powerful PWHUFF of dry dust and loose earth expelled as the head releases, followed by a few tiny falling stones. Earth and air displacement only, no combustion or gunshot.')
+    for k in range(1,4):
+        change('groggy'+str(k),'Groggy_Bonus_V'+str(k),
+            'One compact cannon-like melee critical impact accent: immediate sharp punchy attack and a round substantial low-frequency thump together, crisp and satisfying, fast dry decay. Audible '+str(.16+.02*k)+' seconds, one hit only. No actual cannon firing, explosive crack, long rumble or metallic ring.')
+    # Retain the wood-plank event and the parry-failure event, independently of reuse.
+    if 'energy_empty' not in done:
+        i=src('Parry_Fail')
+        if i in items:
+            approved=combat_approved(i)
+            pending=[r for r in state['records'] if r.get('id')==i and r.get('status')=='검수 대기' and r.get('file') and (BASE/r['file']).is_file()]
+            r=approved[0] if len(approved)==1 else pending[0] if not review27_protected(i) and len(pending)==1 else None
+            if r is not None:
+                target=combat_new_item('Work_Machine_Energy_Empty','작업기계 에너지 없음','Machine',r['settings']['duration'],'Existing energy empty take.','작업기계 에너지 소진 시')
+                if not review27_protected(target):
+                    combat_transfer(r,target)
+                    done['energy_empty']=target
+    if 'energy_empty' in done:
+        change('195_reopen','Parry_Fail','One short steel plate buckling under pressure, dry metallic crumpling with a compact kink, no successful ringing clash.')
+    change('206','Kelp_Zombie_Bite_Hit','One forceful grinding of clenched hard human-like zombie teeth against each other: KRA-DDEU-DEUK. Several tightly connected coarse tooth-on-tooth grinding clicks under strong jaw pressure, dry hard enamel scrape with slight damp organic texture. One short continuous grind, no animal growl or voice.')
+    change('225','Quad_Robot_Shutdown','A clean tonal electronic shutdown sequence, beginning immediately with two clearly audible separate high pitched pure sine-like PING sounds. First ping at 0.00 seconds, second at 0.22 seconds, both short and identical. At 0.44 seconds begin a smooth lower pitched electronic motor tone gliding steadily downward and fading to complete silence. Only these three tonal events, clean silence between the first two. No noise, static, crackle, bell resonance or music.',duration=1.8)
+    GROUND_REVIEW_IDS.update(mapping.values())
+    GROUND_REVIEW_IDS.update(i for i,a in items.items() if a.get('name')=='Work_Machine_Energy_Empty')
+    combat_review_save()
+
+review29_apply()
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -974,7 +1025,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.28'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.29'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
@@ -998,6 +1049,8 @@ ttk.Button(bar,text='저장 키 삭제',command=delete_clicked).pack(side='left'
 ttk.Label(bar,text='예상 초당 크레딧').pack(side='left',padx=5); ttk.Entry(bar,textvariable=rate,width=7).pack(side='left')
 main=ttk.Panedwindow(root,orient='horizontal'); main.pack(fill='both',expand=True,padx=12); left=ttk.Frame(main); right=ttk.Frame(main,padding=10); main.add(left,weight=1); main.add(right,weight=2)
 tree=ttk.Treeview(left,columns=('name','status'),show='headings',height=25); tree.heading('name',text='효과음'); tree.heading('status',text='상태'); tree.column('name',width=330); tree.column('status',width=85); tree_scroll=ttk.Scrollbar(left,orient='vertical',command=tree.yview); tree.configure(yscrollcommand=tree_scroll.set); tree_scroll.pack(side='right',fill='y'); tree.pack(side='left',fill='both',expand=True)
+review_counts=tk.StringVar(value='목록 집계 대기')
+ttk.Label(root,textvariable=review_counts,padding=4).pack(fill='x')
 for i,a in items.items(): tree.insert('', 'end',iid=i,values=(i+' '+a['title'],'미생성'))
 ttk.Label(right,textvariable=title,font=('Segoe UI',16,'bold')).pack(anchor='w'); ttk.Label(right,textvariable=reuse,wraplength=580).pack(anchor='w',pady=5)
 prompt=tk.Text(right,height=7,wrap='word',font=('Segoe UI',11)); prompt.pack(fill='x')
@@ -1009,8 +1062,13 @@ for c,t,w in [('file','생성 파일',300),('status','상태',90),('cost','청�
 variants.pack(fill='both',expand=True)
 def refresh():
     stop_audio()
+    if 'review_counts' in globals():
+        approved=sum(any(r.get('status')=='승인' for r in records(i)) for i in items)
+        held=sum(not any(r.get('status')=='승인' for r in records(i)) and any(r.get('status')=='보류' for r in records(i)) for i in items)
+        missing=sum(i not in items for i in state.get('ground_combat_v1224',{}).values())
+        review_counts.set(f'전체 {len(items)} | 승인 {approved} | 보류 {held} | 미완료 {len(items)-approved-held} | 전투 목록 누락 {missing}')
     for i,a in items.items():
-        rr=records(i); s='승인' if any(r['status']=='승인' for r in rr) else rr[-1]['status'] if rr else '미생성'; tree.item(i,values=(i+' '+a['title'],s))
+        rr=records(i); s='승인' if any(r['status']=='승인' for r in rr) else '보류' if any(r['status']=='보류' for r in rr) else rr[-1]['status'] if rr else '미생성'; tree.item(i,values=(i+' '+a['title'],s))
     # Only approved items move down; generation does not change pending order.
     def order(i):
         rr=records(i)
