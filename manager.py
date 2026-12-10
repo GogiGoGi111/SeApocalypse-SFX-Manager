@@ -978,6 +978,139 @@ def review29_apply():
     combat_review_save()
 
 review29_apply()
+# v1.2.30: review only unapproved/unheld slots; preserve required original events.
+REVIEW30_PROMPTS = {
+  "Dagger_Heavy_Slash": "Three individually audible razor-like air cuts from a short knife, SAK SHAK SAK, three narrow crisp transients separated by short silence, total 0.6 seconds. Light blade movement only.",
+  "Spin_Slash": "One substantial weighted weapon swing: rounded low-mid HWOONG air displacement, accelerates and decays naturally in one clean arc. Dry close movement.",
+  "Hammer_Lift": "A heavy hammer head deeply lodged in compacted soil is forcefully pulled out. Gritty stone drag builds resistance, then one powerful dry PWHUFF of displaced dust and earth, tiny falling stone tail. Earth Foley, not a blast.",
+  "Blunt_Flesh": "One immediate PWHACK melee body hit, sharp broad slap and dense low-mid punch fused into one short tactile burst.",
+  "Blunt_Metal": "A weighted steel tool strikes a thick steel frame once: hard low clonk with a short damped metallic vibration.",
+  "Pierce_Flesh": "Two closely spaced deep soft punctures, PUK PUK, each a compact wet entry pop against dense tissue.",
+  "Pierce_Metal": "One focused steel point striking a rigid metal plate, hard pinpoint tick and rapidly damped metallic resonance.",
+  "Slash_Flesh": "One crisp SAK blade edge cut through taut damp fibrous tissue, thin sharp slicing transient and tiny soft release.",
+  "Slash_Metal": "One rapid KISHIK stroke of hard steel scraping across a steel edge, bright dry abrasion and immediate cutoff.",
+  "Weakness_Accent": "One precisely focused impact sweetener: a sharp midrange crack tightly fused with a rounded powerful low punch, dry short decay.",
+  "Resistance_Impact": "One weapon blow losing its energy against a resistant surface, dense muted tok with a tiny hard rebound click.",
+  "Groggy_Bonus_V1": "One compact cannon-weight melee accent, crisp immediate punch over a rounded deep thump, 0.18 seconds, fast dry decay, no actual weapon discharge.",
+  "Groggy_Bonus_V2": "One compact cannon-weight melee accent, firm sharp leading crack and substantial rounded bass body, 0.20 seconds, fast dry decay, no actual weapon discharge.",
+  "Groggy_Bonus_V3": "One compact cannon-weight melee accent, tightly fused hard attack and deep body punch, 0.22 seconds, no actual weapon discharge.",
+  "Guard_Flesh": "One braced guard absorbing a padded body strike: short dense dull thud with a hard edge, damped at 0.2 seconds.",
+  "Guard_Metal": "One ordinary steel guard contact: solid muted clonk, short choked metal resonance at 0.2 seconds.",
+  "Guard_Projectile": "One small fast hard object stopped by a rigid guard, crisp pinpoint tick and short muted knock, 0.2 seconds.",
+  "Parry_Success_V1": "One clean perfect deflection: bright immediate steel CHING, clear narrow high resonance, satisfying natural decay within 0.5 seconds.",
+  "Parry_Success_V2": "One clean perfect deflection: firm bright steel CLING with clear upper-mid ring decaying within 0.5 seconds.",
+  "Parry_Success_V3": "One clean perfect deflection: sharp steel attack and brief sparkling resonance, 0.5 seconds, no melody.",
+  "Parry_Fail": "A missed-timing sword defense. Two steel blades collide off-center once with a dull low KLANG, then the defending blade slips under pressure with a brief dry rough metallic skid. The vibration is choked immediately. Total audible 0.25 to 0.35 seconds; a clear unsuccessful defense, not a broken weapon, no bright ringing.",
+  "Guard_Break": "A braced guard gives way under one heavy blow: blunt deep knock and a short loose hardware rattle, 0.4 seconds.",
+  "Player_Death": "One restrained final weakening effort from the established adult male performer, short voiced throat release fading cleanly, no long moan.",
+  "Broken_Weapon_Fail": "One loose broken wooden handle shifting against its fitting, compact hollow click and small rattle, no fresh fracture.",
+  "Kelp_Zombie_Idle": "A short low human-derived undead groan, rounded hoarse vowel with a subtle damp throat vibration, restrained.",
+  "Kelp_Zombie_Step": "One heavy humanoid foot plants on concrete, broad flat contact and a tiny damp kelp-fiber peel.",
+  "Kelp_Zombie_Alert": "One distinct low hoarse human zombie recognition groan, sudden opening of the vowel and firm cutoff.",
+  "Kelp_Zombie_Claw_Tell": "One short tightening hoarse humanoid zombie throat rasp, clear warning from onset, 0.5 seconds.",
+  "Kelp_Zombie_Claw_Swing": "One rapid dry SHRAK rake of hard fingernails, sharp scratchy edge through air, no target contact.",
+  "Kelp_Zombie_Bite_Tell": "One low human zombie warning growl gathering rough throat pressure for 0.8 seconds, stops before contact.",
+  "Kelp_Zombie_Jaw": "One compact human-like jaw snap, hard tooth clack followed by a tiny damp hinge movement.",
+  "Kelp_Zombie_Bite_Hit": "A single forceful undead humanoid bite: hard teeth clamp down, one sharp enamel fracture tick immediately followed by a dense KRA-DDEU-DEUK grinding crunch as the fractured teeth bite through tough wet fibrous tissue. Tight connected pressure pulses, short tearing release, no chewing afterward.",
+  "Kelp_Zombie_Leap_Tell": "One unmistakable humanoid zombie warning call, immediate low hoarse alert rasp expanding into sustained irregular glottal rattles with a damp throat resonance. Chilling and readable from onset; no animal voice.",
+  "Kelp_Zombie_Leap": "One powerful humanoid push off firm ground, compact foot release followed by short ascending air displacement.",
+  "Kelp_Zombie_Grab": "Repeated close undead jaw crunches, KARDEUK KARDEUK, wet hard tooth and fibrous compression, suitable for the grab interval.",
+  "Kelp_Zombie_Fall": "One heavy humanoid landing, compact body thud followed immediately by a small dry bone-like TOK and brief settling contact.",
+  "Kelp_Zombie_Stagger_In": "One interrupted low human zombie groan, throat pressure collapsing abruptly into silence.",
+  "Kelp_Zombie_Stagger_Out": "One short recovering hoarse human zombie vocal, low vowel slowly regains pressure then stops.",
+  "Kelp_Zombie_Death": "One low hoarse humanoid zombie vocal weakening into silence, damp resonance, no body fall.",
+  "Kelp_Zombie_Body_Fall": "One limp heavy humanoid torso collapsing on concrete, compact broad thud and subtle wet kelp settling.",
+  "Body_Sink": "One body already afloat sinking below the water surface, small downward displacement and brief submerged bubbles.",
+  "Quad_Robot_Idle": "Quiet stylized small servo idle: a low soft electric whirr and two restrained intermittent mechanical clicks, seamless and unobtrusive.",
+  "Quad_Robot_Step": "One small robotic paw contact, quiet compact metal tik with a tiny servo adjustment.",
+  "Quad_Robot_Alert": "One short gentle electronic recognition blip, distinct compact tone and a small relay click.",
+  "Quad_Robot_Aim": "One small electric servo aligns a mechanism with a gentle whirr and one precise lock click at 1.2 seconds.",
+  "Quad_Robot_Charge": "One restrained small electric motor pitch rise over 0.8 seconds, ends with a tiny mechanical lock.",
+  "Quad_Robot_Tumble": "One small quadruped robot stumbles, two asymmetric joint clicks and a short chassis-on-ground clunk.",
+  "Quad_Robot_Wall_Hit": "One small metal chassis hits concrete, firm short stone knock fused with a muted metallic clink.",
+  "Quad_Robot_Stagger_In": "One short descending game servo tone interrupted by a small mechanical click.",
+  "Quad_Robot_Stagger_Out": "One short gentle rising servo tone and tidy mechanical lock click.",
+  "Quad_Robot_Shutdown": "Two separate short identical high electronic pings, then a smooth downward electronic power-off tone fading to silence. Clean tonal events only, no static or bell resonance.",
+  "Quad_Robot_Body_Fall": "One small four-legged metal chassis folds down, two compact joint clacks and one muted body thud.",
+  "Player_Low_Health_Heartbeat": "Internal heartbeat, repeated paired lub-DUB chest pulses with rounded low body and a clear soft mid-low attack, consistent spacing and seamless loop.",
+  "Steel_Farming_V1": "One firm mining-tool strike against a thick steel structural beam, compact solid metallic impact and brief frame vibration.",
+  "Steel_Farming_V2": "One alternate mining-tool strike on a steel structural beam, firm hard contact and a short metallic body, no long ring.",
+  "Hammer_Heavy_Approved": "One heavy hammer attack execution, weighted low-mid air displacement with a firm accelerating swing, no separate target impact.",
+  "Monster_Structure_Attack": "One strong monster blow against a rigid built structure, compact weighty impact and brief material vibration.",
+  "Wood_Plank_Piece_Attack": "One rough wooden plank fragment swung as a weapon, short dry woody swish and subtle flexible edge.",
+  "Work_Machine_Energy_Empty": "One brief work-machine energy-empty signal, two compact dry electronic ticks followed by a stopped mechanism.",
+  "Spear_Heavy_Approved": "Two fast straight spear thrust air movements, narrow pointed swishes with separate starts and clean stops.",
+  "Kelp_Zombie_Chase_Voice": "One urgent short humanoid zombie pursuit groan, low rough vowel with rising breath pressure, no animal call.",
+  "Weapon_Bounce": "One weapon glancing off a hard surface, sharp steel contact and a short bright rebound tick.",
+  "Zombie_Hurt": "One abrupt clipped humanoid zombie pain rasp, low coarse throat vibration and immediate stop.",
+  "Kelp_Zombie_Water_Fall": "One heavy humanoid body enters seawater, dense single splash and a short settling water tail.",
+  "Kelp_Zombie_Ranged_Vomit": "One forceful short undead humanoid retch with a compact wet expulsion, isolated event."
+}
+REVIEW30_LEGACY = {
+  "146": "Two separate crisp metal trigger ticks, tik tik, close dry mechanical contact with a tiny silent gap.",
+  "160": "One shoe presses into a shallow puddle on hard ground, a compact chalpak sole splash and tiny droplets.",
+  "162": "One clipped natural Korean 윽 effort burst from the established adult male performer, abrupt onset and stop, about 0.15 seconds.",
+  "163": "One clipped Korean 읍 effort burst from the same established male performer, tight closed lips, about 0.15 seconds.",
+  "164": "One clipped Korean 큭 effort burst from the same established male performer, brief throat compression, about 0.15 seconds.",
+  "166": "One calm deep inward mouth breath. Almost silent at first, slowly swells into a broad low warm HOOO airflow with relaxed open throat, then silent hold. Continuous inward airflow, no pitched whistle or outward breath.",
+  "169": "One compact clothed human dodge roll on firm ground, shoulder contact with connected jacket friction and body weight, one 0.6-second motion.",
+  "170": "One sharp narrow projectile air flyby, short downward Doppler sweep and immediate silence.",
+  "171": "One low steady soft electronic zzz aiming tone, restrained narrow oscillator vibration.",
+  "172": "One thin clean electronic pew discharge, steep falling pitch, short decay and immediate silence."
+}
+def review30_apply():
+    done=state.setdefault('review_v1230',{})
+    mapping=state.get('ground_combat_v1224',{})
+    source=mapping.get('Hammer_Lift')
+    if 'hammer_normal' not in done and source in items:
+        approved=combat_approved(source)
+        pending=[r for r in state['records'] if r.get('id')==source and r.get('status')=='검수 대기' and r.get('file') and (BASE/r['file']).is_file()]
+        r=approved[0] if len(approved)==1 else pending[0] if not review27_protected(source) and len(pending)==1 else None
+        if r is not None:
+            target=combat_new_item('Hammer_Normal_Alternate','해머 일반 공격 (차지 없음)','Combat',r['settings']['duration'],'One uncharged normal hammer strike, existing reviewed take.','일반 공격, 차지 없음, 기존 177 음원 재사용; 기존 134 및 177 항목 유지')
+            if not review27_protected(target):
+                combat_transfer(r,target)
+                done['hammer_normal']=target
+                GROUND_REVIEW_IDS.add(target)
+    # New/reopened slots are updated once. Existing approval or hold always wins.
+    revised=done.setdefault('revised',[])
+    for i,a in list(items.items()):
+        if i in revised or i in state.get('hidden_items',[]) or review27_protected(i): continue
+        name=a.get('name')
+        p=REVIEW30_PROMPTS.get(name,REVIEW30_LEGACY.get(i))
+        if p is None: continue
+        e=dict(prompt=p)
+        if name=='Parry_Fail': e.update(duration=.5,influence=.65,reuse='패링 실패, 실제 청취 0.2~0.4초, 성공 공명 및 가드 브레이크와 구분')
+        if name=='Kelp_Zombie_Bite_Hit': e.update(influence=.7)
+        if name=='Quad_Robot_Shutdown': e.update(duration=1.8,loop=False,reuse='삥 2회 뒤 전원 정지, 로컬 WAV 생성 지원 (API 미사용)')
+        review27_update(i,e)
+        revised.append(i)
+    combat_review_save()
+review30_apply()
+
+def shutdown_local_wav(path):
+    import math, wave, struct
+    sr=44100
+    samples=[]
+    for n in range(round(sr*1.8)):
+        t=n/sr
+        y=0.0
+        for start in (0.0,.22):
+            x=t-start
+            if 0<=x<.12:
+                env=min(1,x/.006,(.12-x)/.012)
+                y+=.40*env*(math.sin(2*math.pi*1120*x)+.12*math.sin(2*math.pi*2240*x))
+        x=t-.44
+        if 0<=x<1.25:
+            # Continuous phase with a falling frequency, no random noise.
+            phase=2*math.pi*(760*x-290*x*x/1.25)
+            env=min(1,x/.025)*max(0,1-x/1.25)**1.5
+            y+=.26*env*(math.sin(phase)+.10*math.sin(2*phase))
+        samples.append(round(max(-1,min(1,y))*32767))
+    with path.open('xb') as raw:
+        with wave.open(raw,'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+            w.writeframes(struct.pack('<'+'h'*len(samples),*samples))
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -1025,7 +1158,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.29'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.30'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
@@ -1094,6 +1227,8 @@ def save_edit():
 def generate(mode):
     global busy
     if busy:return
+    if mode!='batch' and current in items and items[current].get('name')=='Quad_Robot_Shutdown':
+        generate_shutdown_local(); return
     try:
         edit(); k=key.get().strip(); price=float(rate.get()); assert k.startswith('sk_') and price>=0,'sk_로 시작하는 실제 API 키와 요율 확인'
         targets=[a.copy() for i,a in items.items() if not records(i) and i not in LOCAL_FIRST and i not in GROUND_REVIEW_IDS] if mode=='batch' else [items[current].copy()]
@@ -1106,7 +1241,8 @@ def generate(mode):
     busy=True; stop.clear(); status.set('생성 중…'); jobs=[]
     for a in targets:
         v=len(records(a['id']))+1; path=DATA/'Original'/a['folder']/filename(a,v); path.parent.mkdir(parents=True,exist_ok=True)
-        while path.exists(): v+=1; path=path.with_name(filename(a,v))
+        used={r.get('file') for r in state['records']}
+        while path.exists() or str(path.relative_to(BASE)) in used: v+=1; path=path.with_name(filename(a,v))
         jobs.append((a,path))
     def worker():
         for a,path in jobs:
@@ -1126,6 +1262,25 @@ def generate(mode):
                 r=dict(r,status='실패/과금 확인',error=detail); events.put(('result',r));break
         events.put(('end',None))
     threading.Thread(target=worker,daemon=True).start()
+def generate_shutdown_local():
+    if busy or current not in items: return
+    a=items[current].copy()
+    if a.get('name')!='Quad_Robot_Shutdown': return
+    if not messagebox.askyesno('225 로컬 생성','삥 2회 + 전원 정지 WAV를 로컬에서 생성할까요? API 및 크레딧 사용 없음.'): return
+    a.update(duration=1.8,loop=False)
+    v=len(records(current))+1
+    folder=DATA/'Processed'/a['folder']; folder.mkdir(parents=True,exist_ok=True)
+    path=folder/(pathlib.Path(filename(a,v)).stem+'.wav')
+    # Failed requests can have no file yet; never reuse a recorded path.
+    used={r.get('file') for r in state['records']}
+    while path.exists() or str(path.relative_to(BASE)) in used:
+        v+=1; path=folder/(pathlib.Path(filename(a,v)).stem+'.wav')
+    try:
+        shutdown_local_wav(path)
+        state['records'].append(dict(id=current,file=str(path.relative_to(BASE)),status='검수 대기',settings=a,cost=0,time=datetime.datetime.now().isoformat(),request=dict(method='local_tonal_shutdown',pings=[0.0,.22],shutdown=.44)))
+        save(); refresh(); status.set('225 로컬 WAV 생성 완료 — 크레딧 0 / 청취 검수 필요')
+    except Exception as e:
+        messagebox.showerror('로컬 생성 실패',str(e))
 def poll():
     global busy
     try:
@@ -1327,7 +1482,7 @@ def sync_status():
             ok,payload=sync_results.get_nowait()
             sync_busy=False
             if ok: sync_last=payload
-            sync_label.set('기록 동기화 완료' if ok else '기록 동기화 실패 — GitHub 연결 확인 (자동 재시도)')
+            sync_label.set('기록 동기화 완료' if ok else '기록 동기화 실패 — '+payload+' (자동 재시도)')
     except queue.Empty: pass
     if not sync_busy:
         rows=[dict(id=i, generated=any((BASE/r['file']).is_file() for r in records(i) if r.get('file')), records=[dict(name=pathlib.Path(r.get('file','')).name,status=r.get('status',''),exists=bool(r.get('file') and (BASE/r['file']).is_file())) for r in records(i)]) for i in sorted(items)]
@@ -1337,14 +1492,18 @@ def sync_status():
             def publish():
                 try:
                     endpoint='repos/GogiGoGi111/SeApocalypse-SFX-Approved/contents/local-status.json'
-                    def gh(args):
-                        return subprocess.check_output(['gh','api']+args,timeout=25,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                    def gh(args,input_data=None):
+                        return subprocess.check_output(['gh','api']+args,input=input_data,timeout=60,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                     old=json.loads(gh([endpoint]))
                     encoded=base64.b64encode(payload.encode('utf-8')).decode('ascii')
                     if ''.join(old['content'].split())!=encoded:
-                        gh(['--method','PUT',endpoint,'-f','message=Sync SFX generation status','-f','content='+encoded,'-f','sha='+old['sha']])
+                        body=json.dumps(dict(message='Sync SFX generation status',content=encoded,sha=old['sha'])).encode('utf-8')
+                        gh(['--method','PUT',endpoint,'--input','-'],body)
                     sync_results.put((True,payload))
-                except Exception: sync_results.put((False,payload))
+                except Exception as e:
+                    msg=type(e).__name__
+                    if isinstance(e,subprocess.CalledProcessError): msg+=' / exit '+str(e.returncode)
+                    sync_results.put((False,msg))
             threading.Thread(target=publish,daemon=True).start()
     root.after(5000 if sync_busy else 15000,sync_status)
 root.after(100,sync_status)
