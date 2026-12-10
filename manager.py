@@ -670,6 +670,9 @@ def combat_transfer(r,target):
     key=pathlib.Path(r['file']).name
     original=changes.get(key,[old,old])[0]
     changes[key]=[original,target]
+    history=state.setdefault('approved_reassign_history',{}).setdefault(key,[])
+    for prior in (original,old):
+        if prior not in history: history.append(prior)
 
 def combat_requested_moves():
     mapping=state.get('ground_combat_v1224',{})
@@ -815,7 +818,8 @@ def review27_moves():
     move(src('Quad_Robot_Tumble'),'wall','Quad_Robot_Wall_Hit','로봇 벽 충돌','Robot','로봇 벽 충돌','Approved robot wall impact.')
     combat_review_save()
 
-review27_moves()
+if not state.get('prompt_review_v1227'):
+    review27_moves()
 if not state.get('prompt_review_v1227'):
     for i,a in list(items.items()):
         name=a.get('name')
@@ -844,6 +848,85 @@ for name,key in [('Dagger_Heavy_Slash','spear'),('Resistance_Impact','alert'),('
         state['reopened_v1227'].append(key)
 combat_review_save()
 GROUND_REVIEW_IDS.update(i for i,a in items.items() if a.get('name') in {'Spear_Heavy_Approved','Kelp_Zombie_Chase_Voice','Weapon_Bounce','Zombie_Hurt','Kelp_Zombie_Water_Fall'})
+# v1.2.28: latest user-directed sound reuse and targeted revisions.
+# Resolve by stable item name, not guessed locally allocated numeric IDs.
+def review28_apply():
+    done=state.setdefault('review_v1228',{})
+    mapping=state.get('ground_combat_v1224',{})
+    def src(name):
+        return mapping.get(name)
+    def take(i,approved_only=False):
+        if i not in items: return None
+        rr=combat_approved(i)
+        if len(rr)==1: return rr[0]
+        if rr or approved_only: return None
+        if review27_protected(i): return None
+        candidates=[r for r in state['records'] if r.get('id')==i and r.get('status')=='검수 대기' and r.get('file') and (BASE/r['file']).is_file()]
+        return candidates[0] if len(candidates)==1 else None
+    def update(i,e):
+        if i in items and not review27_protected(i):
+            review27_update(i,e)
+    def revise(key,i,e):
+        if key in done or i not in items: return
+        if review27_protected(i):
+            done[key]='보호'
+        else:
+            update(i,e)
+            done[key]=True
+    def reuse(key,source,name,title,folder,usage,prompt):
+        if key in done or source not in items: return
+        r=take(source)
+        if r is None: return
+        target=combat_new_item(name,title,folder,r['settings']['duration'],prompt,usage)
+        if target==source or review27_protected(target): return
+        combat_transfer(r,target)
+        GROUND_REVIEW_IDS.add(target)
+        done[key]=target
+    # New heartbeat: generation candidate only; threshold and final cadence not decided.
+    if 'heartbeat' not in done:
+        heartbeat=combat_new_item('Player_Low_Health_Heartbeat','저체력 심장 두근거림','Player',4.0,
+            'Close internal human heartbeat, repeated paired lub-DUB pulses, rounded low chest thumps with a soft mid-low attack, steady urgent rhythm, clearly audible, seamless loop with natural gaps. Heart only.',
+            '저체력 상태에서 반복 재생, 발동 체력 기준 및 최종 재생 속도 미확정')
+        update(heartbeat,dict(loop=True))
+        GROUND_REVIEW_IDS.add(heartbeat)
+        done['heartbeat']=heartbeat
+    revise('166','166',dict(prompt='One calm deep open-mouth inhalation. Begin almost silent, gradually swell in volume into a low, soft, broad HOOO breath with relaxed throat and no tonal whistle. A single inward airflow for about two seconds, then silent breath hold. No exhale.'))
+    revise('176',src('Spin_Slash'),dict(duration=.8,prompt='Three distinct light wooden-axe air sweeps in a single circular attack: shaa, shaa, shaa. Three separate gentle thin air cuts within 0.8 seconds, even weight, short gaps, no contact or heavy bass.',reuse='회전 강공격 3회 휘두르기, 기존 실행시간 0.8초'))
+    reuse('steel_farm_1',src('Hammer_Lift'),'Steel_Farming_V1','철골 파밍소리 1','Gathering','철골 파밍 충격음 1, 기존 음원 재사용','Existing steel gathering take.')
+    # Reopen the hammer slot only after the specifically selected source is moved.
+    if 'steel_farm_1' in done:
+        revise('hammer_lift_reopen',src('Hammer_Lift'),dict(prompt='A heavy hammer head deeply wedged in packed earth, wrenched free with a sudden powerful gritty release and falling dirt fragments. No combustion.'))
+    revise('178',src('Blunt_Flesh'),dict(prompt='One very satisfying heavy melee body impact: PWHACK. A fast hard slap fused with a compact dense low-mid punch and short fleshy pressure burst. Single sharply defined impact, no long tail.'))
+    reuse('hammer_heavy',src('Resistance_Impact'),'Hammer_Heavy_Approved','해머 강공격 소리','Combat','해머 강공격 실행음, 기존 음원 재사용','Existing heavy hammer attack take.')
+    reuse('structure_hit',src('Groggy_Bonus_V3'),'Monster_Structure_Attack','몬스터 설치물 공격 소리','Combat','몬스터가 설치물을 공격할 때, 기존 음원 재사용','Existing monster structure attack take.')
+    reuse('wood_piece',src('Parry_Fail'),'Wood_Plank_Piece_Attack','나무판자 조각 공격 소리','Combat','나무판자 조각 공격 시, 기존 음원 재사용','Existing wood plank piece attack take.')
+    bite,grab=src('Kelp_Zombie_Bite_Hit'),src('Kelp_Zombie_Grab')
+    if 'grab_loop' not in done and bite in items and grab in items:
+        rr=take(bite,approved_only=True)
+        if rr is not None and not review27_protected(grab):
+            update(grab,dict(loop=True,reuse='좀비 잡기 성공 중 반복 재생, 기존 승인 물기 원본 사용, 구속 종료 시 중단, 피해 판정 변경 금지'))
+            combat_transfer(rr,grab)
+            rr['settings']['loop']=True
+            state.setdefault('handoff_loop_overrides_v1228',{})[pathlib.Path(rr['file']).name]=True
+            done['grab_loop']=grab
+    if 'grab_loop' in done or not review27_protected(bite):
+        revise('206',bite,dict(prompt='One frightening close organic biting impact: KAR-DDEU-DEUK. A hard tooth contact immediately grinding through tough wet fibrous tissue with three tightly connected jagged crunch pulses, ending in a short tear. One bite event, no voice or repeated chewing.'))
+    revise('207',src('Kelp_Zombie_Leap_Tell'),dict(duration=1.1,prompt='A clearly recognizable undead human zombie warning vocal, not an animal. Low hoarse human throat opens with an immediate rough alert rasp, builds into a sustained chilling irregular rattling growl, with dry glottal crackles over damp resonance. Strong readable warning from the very first moment, then abrupt stop.',reuse='도약 잡기 준비 경고음. 생성 길이 1.1초, 기존 전조 0.8초에 맞춰 실행 전 중단; 공격 시간 변경 금지'))
+    reuse('steel_farm_2',src('Kelp_Zombie_Body_Fall'),'Steel_Farming_V2','철골 파밍소리 2','Gathering','철골 파밍 충격음 2, 기존 음원 재사용','Existing second steel gathering take.')
+    # Swap exactly the selected existing takes, not unrelated historical recordings.
+    x,y=src('Quad_Robot_Tumble'),src('Quad_Robot_Stagger_In')
+    if 'robot_swap' not in done and x in items and y in items:
+        a,b=take(x),take(y)
+        if a is not None and b is not None:
+            combat_transfer(a,y)
+            combat_transfer(b,x)
+            done['robot_swap']=True
+    revise('225',src('Quad_Robot_Shutdown'),dict(duration=1.8,prompt='A compact game robot powers off. Exactly two short identical dry electronic diagnostic pulses, bip bip, each sharply gated with a tiny silent gap. Immediately a continuous electric motor oscillator winds down in pitch and amplitude, falling smoothly to complete silence. Electronic square-like pulses, not bell strikes, not a melody, no reverberation.'))
+    # Exclude newly registered candidates from automatic paid batches.
+    GROUND_REVIEW_IDS.update(i for i,a in items.items() if a.get('name') in {'Player_Low_Health_Heartbeat','Steel_Farming_V1','Steel_Farming_V2','Hammer_Heavy_Approved','Monster_Structure_Attack','Wood_Plank_Piece_Attack'})
+    combat_review_save()
+
+review28_apply()
 def save():
     tmp=STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8'); tmp.replace(STATE)
 # v125: source-derived previews, no paid generation.
@@ -891,7 +974,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.27'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.28'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
@@ -1249,7 +1332,8 @@ def handoff_tick():
                     expected=sorted((x['id'],x['name']) for x in approved['files'])
                     actual={(i,pathlib.Path(p).name) for i,p in snapshot}
                     reassign=state.get('approved_reassign_v1226',{})
-                    expected_safe={(reassign[name][1] if name in reassign and reassign[name][0]==i else i,name) for i,name in expected}
+                    history=state.get('approved_reassign_history',{})
+                    expected_safe={(reassign[name][1] if name in reassign and (reassign[name][0]==i or i in history.get(name,[])) else i,name) for i,name in expected}
                     if not expected_safe.issubset(actual): raise ValueError('기존 원격 승인 목록 누락 — 보호를 위해 전달 중단')
                     if len(actual)!=len(snapshot) or len({name for _,name in actual})!=len(actual): raise ValueError('승인 파일명 중복')
                     project=pathlib.Path.home()/'SeApocalypse'
@@ -1274,7 +1358,9 @@ def handoff_tick():
                         if not target.exists() or hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
                             tmp=target.with_suffix(target.suffix+'.tmp');tmp.write_bytes(remote);os.replace(tmp,target)
                         if hashlib.sha256(target.read_bytes()).hexdigest()!=digest: raise ValueError('로컬 해시 불일치')
-                        entries.append(dict(id=i,name=src.name,sha256=digest))
+                        entry=dict(id=i,name=src.name,sha256=digest)
+                        if state.get('handoff_loop_overrides_v1228',{}).get(src.name): entry['loop']=True
+                        entries.append(entry)
                     instructions=base64.b64decode(get('AudioImplementation.md')['content'])
                     payload=json.dumps(dict(schema=1,files=entries),ensure_ascii=False,indent=2).encode()
                     if previous is None or base64.b64decode(previous['content'])!=payload: put('approved.json',payload,previous)
