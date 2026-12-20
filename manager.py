@@ -1088,6 +1088,131 @@ def review30_apply():
     combat_review_save()
 review30_apply()
 
+
+# v1.2.31: material-aware Foley review. Never change an approved/held event
+# or a recorded take; new prompts take effect only on the next manual generation.
+REALISM31_EXACT = {
+    "Male_Hurt_V2": "Close natural adult male effort voice, a quick involuntary Korean 읍 sound through tightly closed lips: sudden compressed diaphragm and chest pressure, a slight rough throat catch, then immediate breath cutoff. About 0.15 seconds of voice, no words, screaming, impact, or theatrical reverb.",
+    "Hammer_Lift": "Heavy steel hammer head stuck deep in compacted soil. A strained gritty scrape of stone against the head, a sudden forceful PWHUFF as dry earth and dust are ripped free, then several tiny pebbles scatter and gritty grains fall. A connected heavy upward pull, not an explosion or a swing.",
+    "Groggy_Bonus_V1": "Weighty jaunty cannon-like melee bonus: a crisp explosive pressure crack locks into a deep rounded punch, then a tiny tight air-pressure release with a clean dry cutoff. One satisfying compact hit accent; no firearm mechanism, projectile, ringing or long tail.",
+    "Groggy_Bonus_V3": "A punchy cannon-like melee accent with a slightly deeper compressed body: a rapid sharp pop, strong low pressure bloom, and short clean air release. Weighty and brisk, not a literal gunshot, no echo or metal ring.",
+    "Guard_Break": "A heavy blow overwhelms a braced weapon guard: a blunt solid impact, a strained metallic or wooden guard flex, then a rough sliding release and loose grip hardware rattling as the stance gives way. One abrupt connected loss of resistance, no weapon shattering or second attack.",
+    "Kelp_Zombie_Body_Fall": "A limp heavy humanoid collapses onto concrete. Knees and torso contact in quick succession within one fall, a hollow dense body thud with a small joint clack, wet kelp and clothing slap and drag briefly against the floor, then stillness. No death cry or water entry.",
+    "Body_Sink": "A heavy body already floating slips beneath seawater: low inward slosh, water folds over the body with a hollow submerged glug, a few trapped bubbles escape and rise, gentle surface ripples settle. No falling impact or fresh splash.",
+    "Water_Column_Green": "A small focused upward jet of seawater: tight pressurized pop, a thin rising column of actual water with a bright fine spray, then delicate droplets patter back. Compact fresh wet detail, no explosion, wind or magic.",
+    "Water_Column_Yellow": "A medium forceful upward seawater column: pronounced wet pressure burst, a thicker rushing sheet of ascending water and scattered spray, followed by several distinct falling drops. More mass than the small jet, not an explosion.",
+    "Water_Column_Red": "A powerful large seawater column punches upward: deep wet displacement under an immediate broad splash, thick rushing water and dense high spray, then heavier droplets cascading back to the surface. Powerful natural water, no fiery explosion or synthetic boom.",
+    "Jump_Body_Drips": "Water running off a wet fish body after it leaves the sea: several irregular small streams peel off scales, separate droplets flick loose and patter down. Brief movement-linked wet Foley, no new water entry, no huge splash.",
+    "Charge_Start": "The beginning of a held melee charge: a short restrained low pressure cue swells as the grip tightens, a tiny dry friction edge and a rising airy tonal body, then remains unresolved. Clear anticipation only, no hit, full-charge confirmation or melody.",
+    "Charge_Full": "A confident short full-charge confirmation: concentrated low energy resolves into a crisp brighter snap with a compact resonant body and immediate decay. Distinct completed cue, no attack impact, no long power-up sweep.",
+    "Equip_Hammer": "A heavy hammer being brought into ready position: rough handle shifts against glove, weighty steel head and attachment briefly clack against carrying hardware, then a firm grip settles. Heavy but natural close equipment Foley, no swing or target hit.",
+    "Knockback_Wall_Hit": "A body thrown against a rough concrete wall: dense cloth-covered torso impact, a sharp gritty contact with concrete and a short scraping cloth and loose dust tail as momentum stops. One hard wall collision, no extra attack or falling footsteps.",
+    "Parry_Dagger_Flick": "One brief fast defensive wrist flick with a short dagger: narrow clean blade air cut, tiny handle and glove shift as direction changes, abrupt aerodynamic release. Not a successful blade collision, no metallic chime or target impact.",
+    "Player_Land_Raft": "A player lands on a wooden raft: two close sole contacts read as one landing, damp boards compress and creak, rope lashings briefly strain, then the floating platform settles with a small water lap. No footsteps after landing.",
+    "Pistol_Signal": "A short isolated pistol signal report: immediate dry pressure crack, compact low-mid report, tiny air tail. Distinct alerting report without music, voice or extra shots.",
+    "Fishing_HitLow": "A compact underwater low-frequency hit accent for an ordinary fishing strike: dense rounded water pressure pulse, soft wet attack and short muffled bubble texture, quick decay. No separate splash, musical note or long cinematic rumble.",
+    "Fishing_CritLow": "A stronger compact underwater critical-hit accent: fast hard pressure onset, weighty low-end water compression and a short turbulent wet release. More immediate and powerful than the ordinary hit, no long rumble or separate second splash.",
+}
+REALISM31_ID = {"163":"Male_Hurt_V2","177":"Hammer_Lift","186":"Groggy_Bonus_V1","188":"Groggy_Bonus_V3","196":"Guard_Break","214":"Kelp_Zombie_Body_Fall","215":"Body_Sink","249":"Water_Column_Green","250":"Water_Column_Yellow","251":"Water_Column_Red","252":"Jump_Body_Drips","254":"Charge_Start","255":"Charge_Full","265":"Equip_Hammer","266":"Knockback_Wall_Hit","270":"Parry_Dagger_Flick","272":"Player_Land_Raft","301":"Pistol_Signal","315":"Fishing_HitLow","316":"Fishing_CritLow"}
+# Match actual local names and labels, not guessed numeric IDs for unknown custom slots.
+REALISM31_FAMILIES = [
+    (("partbreak_robot","robot_partbreak","로봇 부위","로봇부위","로봇 파괴","기계 부위"), [
+        "A robot limb is violently damaged: heavy denting steel impact, buckling and crunch of layered scrap panels, several taut copper wires snap with dry ticks, then a strained glitching electronic pain yelp mixed with brief real electrical arcing. Short broken servo rattle resolves as the damaged limb stops, no human cry or generic explosion.",
+        "Mechanical joint failure from a hard blow: sharp chassis fracture and folding sheet metal, a gritty gear skid, cable strands tear under tension with bright electrical snaps, followed by a painful modulated electronic shriek that breaks into a brief servo stutter. Compact connected destruction, no music or static bed.",
+        "A robot appendage breaks loose: dense scrap-metal crushing and twisting, a distinct bracket crack followed by ripping cable insulation and tiny sparking pops, then a descending distressed electronic vocal squeal and abrupt dead mechanical cutoff. Not a clean clang or full-machine shutdown."]),
+    (("partbreak_zombie","zombie_partbreak","좀비 부위","좀비부위","좀비 파괴"), [
+        "A zombie limb suffers a heavy localized break: tough damp flesh compresses with a wet slap, underlying bones crack sharply and crush in a short dense crunch, ligaments and sinew tear with a fibrous wet pull. Tiny damp release and a clipped hoarse undead pain rasp. One connected break, no prolonged chewing or gore ambience.",
+        "A violent localized zombie bone fracture: a thick wet body impact, two close irregular brittle bone cracks followed by grinding fragments under pressure, taut flesh and tendons rip with a sticky fibrous tear, then a short strained undead throat rasp. No separate repeated attack.",
+        "A zombie joint breaks with heavy flesh compression, a distinct sharp bone snap, a rough cascading crush of smaller brittle fragments and a short wet tendon tear, ending in a brief ragged pain exhalation. Close tactile anatomical Foley, not a dry wood crack or generic thump."]),
+    (("partbreak_creature","creature_partbreak","생명체 부위","생물 부위","생명체부위","물고기 부위","어류 부위"), [
+        "A large fish or wet creature body part breaks: dense wet impact through slippery skin, distinct internal bone or cartilage crack, compressed flesh crunch and fibrous tissue separation, a small wet release. Natural localized marine-animal Foley, no human cry or metallic clash.",
+        "A forceful localized fracture in a wet creature: taut skin stretches, firm cartilage and bone snap irregularly, wet fibrous flesh tears and recoils, a brief spray of moisture. Compact and organic, not a generic water splash.",
+        "Heavy crushing break in a thick wet marine creature limb: deep gelatinous body compression, loud brittle internal bone crack and crunchy fragments, short tearing sinew and wet scale friction ending abruptly. No human voice, wood splitting or huge splash."]),
+    (("impact_pierce","pierce_flesh","찌르기 적중","찌르기 타격","찌르기 피격","찌르기 명중","찌르기 충돌"), [
+        "A sharp point impacts a target: quick focused entry snap with dense localized resistance, a short material-specific friction and release. Keep the original target material; close single stabbing impact, not a swing or a second hit.",
+        "A firm precise piercing hit: narrow hard onset, compressed material under the point and a tiny dragging release as penetration stops. Match the specified target rather than adding an unrelated clang.",
+        "A forceful pointed melee impact with a tight sharp entry pop, substantial body force and a short tactile scrape or fibrous friction within the same contact. Target material stays as specified; no air swing or long tail."]),
+    (("impact_slash","slash_flesh","베기 적중","베기 타격","베기 피격","베기 명중","베기 충돌"), [
+        "A sharp moving edge hits and slices the target: distinct narrow cutting attack, rough sustained contact through the specified material, then a crisp release. For flesh, use damp fibrous tearing and a tiny wet slap; for metal, dry abrasive scrape and shavings. Only the stated target, one cut.",
+        "A decisive diagonal blade contact: quick edge bite followed by a dense short slicing texture through the target and a clean material-specific release. Match flesh, metal or other material stated in the original event; no long whoosh or blunt-only thump.",
+        "A fast forceful blade strike that bites into material: sharp SRAK onset, a brief ragged cut and friction with tactile body weight, then cutoff. Preserve the actual target; no extra strike or ringing unless metal warrants it."]),
+    (("impact_blunt","blunt_flesh","둔기 적중","둔기 타격","둔기 피격","둔기 명중","둔기 충돌","타격 적중"), [
+        "A heavy blunt strike: broad sharp contact, dense compression of the specified target and a short tactile residual vibration. Flesh has a wet slap and body thump; metal has a denting clunk and damped vibration; use only the stated material. One blow, no fracture unless specified.",
+        "A forceful close blunt hit with a crisp front edge and substantial low-mid weight, followed by short target deformation and settling. The material is audible rather than a generic bass drum. No additional attack.",
+        "A weighted impact: compact hard leading crack, deep force transfer into the stated target, tiny material-specific rattle or compression release. Short and physical, no unrelated effect."]),
+    (("impact_weak","weakness_","약점 적중","약점 타격","약점 보조"), [
+        "A precise weakness-hit accent: tight bright contact crack, deep concentrated force pulse and brief compressed material vibration. Fast satisfying release, reads above normal impact without adding a second blow or a musical chime.",
+        "A strong precise weakness accent: hard bright snap over a dense rounded low punch, short air pressure release and rapid cutoff. Keep the base hit distinct; no long boom.",
+        "A sharp rewarding weak-point hit layer with crisp upper-mid attack, tightly compressed low pressure and a brief tactile decay. No separate strike or melody."]),
+    (("pieceland","piece_land","파괴 조각","파편 착지","부위 착지","부위 낙하","파편 떨어","조각 떨어"), [
+        "A detached piece falls and contacts the stated ground: distinct first impact, one small irregular rebound or secondary contact, then short realistic friction and settling. Flesh is damp and heavy, metal clanks and rattles, stone or wood scrapes; use only the actual piece and ground specified. No new fracture or attack.",
+        "A detached fragment lands from a short fall: material-specific solid contact, a lighter follow-up bounce or flop and trailing scrape before it settles. Preserve the described fragment material and surface, not a generic debris avalanche.",
+        "A single detached fragment lands heavily, briefly shifts or rolls, then comes to rest. Audible substrate contact and a small texture-specific tail; match the actual metal, organic, stone or wood piece, no new break."]),
+    (("impact_metal","pierce_metal","slash_metal","blunt_metal","금속 적중","금속 타격","강철 타격","로봇 적중","로봇 피격"), [
+        "Close weapon contact against rigid metal: a hard initial attack followed by real deformation or abrasion appropriate to the attack, a compact damped chassis vibration and a tiny loose hardware tick. No flesh sound, prolonged bell ring or complete part break."]),
+    (("impact_resist","resistance_impact","저항 적중","저항 타격","저항음","내성"), [
+        "A melee hit is resisted: hard initial contact, force dies into the dense surface with a muted compressed knock, followed by a brief realistic rebound or scrape. No break or triumphant chime."]),
+    (("impact_guard","guard_","막기","가드"), [
+        "A defensive contact transfers force into the stated guard: sharp contact, braced material flex and short damped vibration or slip depending on whether the original event succeeds or fails. No additional attack; preserve the original defense outcome."]),
+    (("impact_armor","armor_impact","장갑 타격","갑옷","방어구 적중"), [
+        "A strike meets protective hard armor: a sharp surface contact, short strained plate flex or dense damped vibration with tiny fastener rattle. Energy stays at the armor, no flesh cut or armor destruction unless the original event requires it."]),
+    (("impact_groggy","groggy_bonus","그로기"), [
+        "A brisk heavy cannon-like hit accent: immediate crisp pressure crack, deep rounded punch and a short satisfying compressed air release. No extra attack, no firearm mechanics or extended reverb."]),
+    (("impact_flesh","hit_flesh","살 타격","살 적중","생명체 적중","생명체 피격"), [
+        "A close hit on dense organic tissue: sharp wet contact, weighted flesh compression or cutting friction corresponding to the stated attack, and a small fibrous release. No bone break unless part destruction is specified."]),
+    (("impact_","타격","적중","피격","충돌"), [
+        "A close physical impact with a distinct onset, material-specific deformation or friction under force, then the short natural residual vibration or settling of that exact target. Match the existing attack and target, do not add a fracture or voice unless specified."]),
+]
+def realism31_prompt(i,a):
+    name=str(a.get('name',''))
+    title=str(a.get('title',''))
+    usage=str(a.get('reuse',''))
+    old=str(a.get('prompt','')).strip()
+    key=name if name in REALISM31_EXACT else REALISM31_ID.get(i) if name==REALISM31_ID.get(i) else None
+    if key:
+        return REALISM31_EXACT[key], 'exact'
+    # Prefer names and title, then usage, to identify families of locally added events.
+    context=(name+' '+title).casefold()
+    import re
+    version=re.search(r'(?:_v|variation\s*|[ _-])([123])(?:\b|$)',name,re.I)
+    if not version: version=re.search(r'\s([123])\s*$',title)
+    n=int(version.group(1))-1 if version else 0
+    for text in (context,(context+' '+usage.casefold())):
+        for tokens,prompts in REALISM31_FAMILIES:
+            if any(token in text for token in tokens):
+                # The new compound-break direction supersedes old simplistic prompts;
+                # preserve the locally configured duration and loop outside the text.
+                if tokens[0].startswith('partbreak_'):
+                    return prompts[n%len(prompts)], 'family'
+                # Unknown local definitions retain their exact event/material/timing in the prompt.
+                return ('Event reference (identify material and action; use the revised execution below): '+old+'\nRealistic execution: '+prompts[n%len(prompts)]+' Preserve the event timing and stated material; no unrelated sound, music or ambient bed.'), 'family'
+    # For other locally defined events, keep source semantics and add physical recording direction
+    # instead of inventing an event based on ID. No audio or status changes.
+    if a.get('loop'):
+        detail='Make the described source continuous and physically plausible: overlapping fine natural texture, small irregular changes in force and material, consistent perspective, smooth seamless loop without a distinct start or stop.'
+    elif any(t in context for t in ('ui','signal','alert','warning','알림','경고','신호','전자','beep')):
+        detail='Make the described signal read clearly with a precise onset, distinct tonal or mechanical body appropriate to the source, and a short clean decay; retain the specified pulse count, timing and pitch direction.'
+    elif any(t in context for t in ('voice','hurt','groan','breath','vocal','울음','목소리','호흡','숨소리','신음')):
+        detail='Use a believable close voice or breath: natural airflow, throat or mechanical resonance appropriate to this exact character, pressure change and realistic release. Match the specified performer, expression and timing.'
+    else:
+        detail='Record this exact physical action as connected realistic Foley: the initial movement or contact, the audible force on the specified source and materials, and their natural short release or settling. Include genuinely relevant simultaneous and successive textures, not a generic single effect; do not invent extra actions.'
+    return (old+'\nRealistic execution: '+detail+' Preserve the original event, target, material, timing and exclusions. No unrelated music or ambience.'), 'context'
+
+def realism31_apply():
+    if state.get('realism_review_v1231') is not None: return
+    report={'exact':[], 'family':[], 'context':[]}
+    for i,a in list(items.items()):
+        if i in state.get('hidden_items',[]) or review27_protected(i): continue
+        p,kind=realism31_prompt(i,a)
+        # Preserve duration, loop, label, usage and all original generation records.
+        # Stronger prompt adherence, except for procedural shutdown whose generator ignores it.
+        review27_update(i,{'prompt':p,'influence':max(float(a.get('influence',.3)),.55)})
+        report[kind].append(i)
+    state['realism_review_v1231']=report
+    combat_review_save()
+
+realism31_apply()
+
 def shutdown_local_wav(path):
     import math, wave, struct
     sr=44100
@@ -1158,7 +1283,7 @@ def request(a,key):
         audio=res.read(); cost=res.headers.get('character-cost','미확인')
         if not audio or not (audio.startswith(b'ID3') or (len(audio)>2 and audio[0]==255 and audio[1]&224==224)): raise ValueError('MP3 응답 확인 실패')
         return audio,cost,body
-root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.30'); root.geometry('1080x760'); root.minsize(900,650)
+root=tk.Tk(); root.title('SeApocalypse | SFX Manager v1.2.31'); root.geometry('1080x760'); root.minsize(900,650)
 style=ttk.Style(); style.theme_use('clam')
 key=tk.StringVar(value=os.getenv('ELEVENLABS_API_KEY','')); rate=tk.StringVar(value='40'); status=tk.StringVar(value='대기 — API 호출 없음'); dur=tk.StringVar(); inf=tk.StringVar(); loop=tk.BooleanVar(); title=tk.StringVar(); reuse=tk.StringVar(); busy=False; stop=threading.Event(); events=queue.Queue(); current=None
 head=ttk.Frame(root,padding=12); head.pack(fill='x'); ttk.Label(head,text='SeApocalypse SFX Manager',font=('Segoe UI',20,'bold')).pack(anchor='w'); ttk.Label(head,text='ElevenLabs 전용 · Claude 호출 없음 · MP3 원본 보존').pack(anchor='w')
@@ -1485,8 +1610,8 @@ def sync_status():
             sync_label.set('기록 동기화 완료' if ok else '기록 동기화 실패 — '+payload+' (자동 재시도)')
     except queue.Empty: pass
     if not sync_busy:
-        rows=[dict(id=i, generated=any((BASE/r['file']).is_file() for r in records(i) if r.get('file')), records=[dict(name=pathlib.Path(r.get('file','')).name,status=r.get('status',''),exists=bool(r.get('file') and (BASE/r['file']).is_file())) for r in records(i)]) for i in sorted(items)]
-        payload=json.dumps(dict(schema=2,initialized=True,items=rows,hidden=state.get('hidden_items',[])),ensure_ascii=False,sort_keys=True)
+        rows=[dict(id=i, name=items[i].get('name',''), title=items[i].get('title',''), generated=any((BASE/r['file']).is_file() for r in records(i) if r.get('file')), records=[dict(name=pathlib.Path(r.get('file','')).name,status=r.get('status',''),exists=bool(r.get('file') and (BASE/r['file']).is_file())) for r in records(i)]) for i in sorted(items)]
+        payload=json.dumps(dict(schema=3,initialized=True,items=rows,hidden=state.get('hidden_items',[]),realism_review_v1231=state.get('realism_review_v1231',{})),ensure_ascii=False,sort_keys=True)
         if payload!=sync_last:
             sync_busy=True
             def publish():
